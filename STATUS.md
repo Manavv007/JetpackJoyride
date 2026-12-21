@@ -53,3 +53,7 @@ New jobs start on heavy soil with a fictional acid jug and a dedicated foam rins
 ## 3.2 · Full completion
 
 Supersedes the coverage and residue shortcuts in earlier versions. Every stage now requires the last untreated cell or the last remaining soil to be removed by the player. Progress rounds down to tenths. The final patch is marked directly on the rug. The completed percentage stays on screen for 800 ms before returning to tool selection. The next checkpoint is saved immediately.
+
+## 3.3 · Wiper contact
+
+Fixed missed rows at fractional pointer boundaries by intersecting each grid row exactly once in travel order. A new forward stroke picks up thin patches immediately under the blade. The last pointer-up position counts and the blade lip reaches the drain. Rub and push hints now distinguish bound and loose dirt. No residue is forgiven. Regression tests cover fractional samples, all corners and a centre patch. An offline Chromium check with two small patches at 99.9% reached 100% and unlocked Rinse.

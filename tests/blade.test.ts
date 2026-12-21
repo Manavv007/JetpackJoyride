@@ -151,3 +151,42 @@ test("visible ridge near completion stays marked until pushed away", () => {
   );
   expect(finishCheck(g, initial).percent).toBe(100);
 });
+
+test("fractional pointer events cannot repeatedly skip rows on a full pass", () => {
+  const g = runner(),
+    t = scratch(g),
+    r = result();
+  for (let pass = 0; pass < 3; pass++) {
+    for (const x of [0, 21.5, 64, 106.5, 128]) {
+      let y0 = -1.1;
+      for (const y of [
+        7.5, 20.27, 46.5, 67.049, 88.5, 135.062, 149.5, 191.5, 193.07,
+      ]) {
+        stepBlade(g, { ...stroke, x0: x, x, y0, y, halfWidth: 22 }, t, r);
+        y0 = y;
+      }
+    }
+  }
+  expect(remaining(g)).toBe(0);
+});
+import { contactStart } from "../src/sim/blade";
+test.each([0, 127, 128 * 191, 128 * 192 - 1, 128 * 95 + 64])(
+  "re-grabbing a thin patch at cell %i clears it without free progress",
+  (p) => {
+    const g = runner(),
+      t = scratch(g),
+      r = result();
+    g.bound.fill(0);
+    g.slurry.fill(0);
+    g.bound[p] = 0.3;
+    g.slurry[p] = 0.001;
+    const x = (p % 128) + 0.5,
+      y = Math.floor(p / 128) + 0.5;
+    for (let i = 0; i < 2; i++) {
+      const y0 = contactStart(g, x, y + 0.75, 22);
+      stepBlade(g, { ...stroke, x0: x, x, y0, y: 193, halfWidth: 22 }, t, r);
+      if (!i) expect(remaining(g)).toBeGreaterThan(0);
+    }
+    expect(remaining(g)).toBe(0);
+  },
+);

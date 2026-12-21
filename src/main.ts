@@ -36,7 +36,7 @@ import "./style.css";
 import { washAudio } from "./sound";
 import { scene, camera, reflections, stand, glow, box, refresh } from "./world";
 import { result, scratch } from "./sim/contracts";
-import { stepBlade } from "./sim/blade";
+import { stepBlade, contactStart } from "./sim/blade";
 const el = (id: string) => document.getElementById(id)!;
 const pick = el("pick"),
   mode = el("mode"),
@@ -154,7 +154,8 @@ function tip(x: number, y: number) {
 
   return true;
 }
-let strokeTime = -1;
+let strokeTime = -1,
+  newContact = false;
 const runoff = Array.from({ length: 28 }, () => {
   const m = box(0, 0.026, 0, 0.035, 0.012, 0.085, 0x835b39, scene, true);
   m.visible = false;
@@ -177,7 +178,9 @@ function readout() {
     hint.textContent =
       spot >= 0
         ? grid.stage === 3
-          ? "Push the marked soil all the way to the drain"
+          ? grid.bound[spot] > 0
+            ? "Rub the marked fibres, then push to the drain"
+            : "Start on the ring and push to the drain"
           : "Cover the marked patch"
         : stages[grid.stage][2];
   return percent;
@@ -218,13 +221,24 @@ function sweep() {
     finishStroke();
     return;
   }
+  if (newContact) {
+    if (hit.z === last.z) {
+      last.x = hit.x;
+      return;
+    }
+    if (hit.z < last.z)
+      last.z =
+        1.5 -
+        contactStart(grid, (last.x + 1) * 64, (1.5 - last.z) * 64, 22) / 64;
+    newContact = false;
+  }
   stepBlade(
     grid,
     {
       x0: (last.x + 1) * 64,
       y0: (1.5 - last.z) * 64,
       x: (hit.x + 1) * 64,
-      y: (1.5 - hit.z) * 64,
+      y: hit.z < last.z && hit.z < -1.47 ? 192.5 : (1.5 - hit.z) * 64,
       nx: 0,
       ny: 1,
       halfWidth: 22,
@@ -425,16 +439,7 @@ canvas.onpointerdown = (e) => {
       sweep();
       return;
     }
-    // Allow starting a little ahead of a ridge, without swiping the rug twice.
-    {
-      const row = Math.min(191, Math.floor((1.5 - hit.z) * 64));
-      const col = Math.round((hit.x + 1) * 64);
-      for (let y = row; y >= Math.max(0, row - 5); y--) {
-        for (let x = Math.max(0, col - 22); x < Math.min(128, col + 22); x++) {
-          if (grid.slurry[y * 128 + x] > 1) last.z = 1.5 - y / 64;
-        }
-      }
-    }
+    newContact = true;
   } else last.y = -1;
 };
 canvas.onpointerenter = canvas.onpointerleave = () => {
@@ -462,6 +467,19 @@ canvas.onpointermove = (e) => {
   }
   px = e.clientX;
   py = e.clientY;
+};
+canvas.onpointerup = (e) => {
+  if (
+    e.pointerId === drag &&
+    held &&
+    focus &&
+    !done &&
+    !completedUntil &&
+    last.y > 0 &&
+    tip(e.clientX, e.clientY) &&
+    last.distanceToSquared(hit) > 1e-12
+  )
+    sweep();
 };
 canvas.onlostpointercapture = (e) => {
   if (e.pointerId === drag) {
