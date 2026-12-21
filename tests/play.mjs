@@ -21,11 +21,40 @@ try {
     await page.waitForFunction(
       () => document.querySelector("#pick").style.left,
     );
+    if (!hasTouch) {
+      const marker = page.locator("#tool-marker");
+      await page.mouse.move(400, 215);
+      const before = await marker.evaluate((m) => m.style.left);
+      await page.mouse.move(490, 215);
+      await page.waitForFunction(
+        (x) => document.querySelector("#tool-marker").style.left !== x,
+        before,
+      );
+      await page.mouse.move(400, 215);
+    }
     if (!hasTouch) await page.screenshot({ path: "studio.png" });
     if (hasTouch) await page.tap("#pick");
     else await page.keyboard.press("e");
     await page.waitForSelector("#mode");
     assert(await page.isHidden("#pick"));
+    if (!hasTouch) {
+      await page.keyboard.press("f");
+      await page.mouse.move(425, 448);
+      await page.mouse.down();
+      await page.keyboard.down("w");
+      await page.mouse.move(425, 88, { steps: 3 });
+      await page.keyboard.up("w");
+      await page.keyboard.press("f");
+      await page.mouse.move(425, 448);
+      await page.mouse.move(425, 88);
+      await page.mouse.up();
+      assert.equal(await page.textContent("#percent"), "0%");
+    } else {
+      await page.tap("#mode");
+      assert(await page.isVisible("#stick"));
+      await page.tap("#mode");
+      assert(await page.isHidden("#stick"));
+    }
     await page.click("#pause");
     await page.click("#again");
     const client = await page.context().newCDPSession(page);

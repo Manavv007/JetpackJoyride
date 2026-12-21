@@ -32,6 +32,10 @@ let lite = new URLSearchParams(location.search).get("quality") === "lite";
 const renderer = new T.WebGLRenderer({ antialias: true });
 const canvas = renderer.domElement;
 document.body.prepend(canvas);
+const marker = document.createElement("div");
+marker.id = "tool-marker";
+marker.hidden = true;
+document.body.append(marker);
 renderer.shadowMap.enabled = !lite;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 reflections(renderer);
@@ -130,10 +134,10 @@ function tip(x: number, y: number) {
     camera,
   );
   if (!ray.ray.intersectPlane(plane, hit)) return false;
-  if (focus) {
-    hit.x = clamp(hit.x, -1, 1);
-    hit.z = clamp(hit.z, -1.57, 1.57);
-  } else if (hit.distanceTo(player) > 3) return false;
+  if (!focus) return false;
+  hit.x = clamp(hit.x, -1, 1);
+  hit.z = clamp(hit.z, -1.57, 1.57);
+
   return true;
 }
 let strokeTime = -1;
@@ -145,6 +149,7 @@ const runoff = Array.from({ length: 28 }, () => {
 let drop = 0;
 const total = remaining(grid);
 function sweep() {
+  if (!focus || !held || done || dialog.open) return;
   stepBlade(
     grid,
     {
@@ -152,8 +157,8 @@ function sweep() {
       y0: (1.5 - last.z) * 64,
       x: (hit.x + 1) * 64,
       y: (1.5 - hit.z) * 64,
-      nx: focus ? 0 : -Math.sin(yaw),
-      ny: focus ? 1 : Math.cos(yaw),
+      nx: 0,
+      ny: 1,
       halfWidth: 22,
       dt: 1 / 30,
       contact: true,
@@ -206,7 +211,15 @@ function progress(n: number) {
   el("percent").textContent = n + "%";
   document.querySelector("i")!.style.width = n + "%";
 }
+let lookOrigin = false;
 function release() {
+  lookOrigin = false;
+  last.y = -1;
+  for (const id of [drag, joy]) {
+    if (id < 0) continue;
+    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+    if (stick.hasPointerCapture(id)) stick.releasePointerCapture(id);
+  }
   drag = joy = -1;
   jx = jy = 0;
   keys.clear();
@@ -217,16 +230,27 @@ function change() {
   resize();
   view();
   stand.visible = !held;
+  blade.visible = !held || focus;
+  hand.visible = held && focus;
+  if (held) marker.hidden = true;
+  if (focus) {
+    px = innerWidth * 0.5;
+    py = innerHeight * 0.81;
+  }
   mode.hidden = !held;
   mode.textContent = focus ? "F · Walk" : "F · Focus";
   stick.hidden = focus || !navigator.maxTouchPoints;
   hint.textContent = focus
-    ? "Rub back and forth · Push mud into the drain"
+    ? target.visible
+      ? "Sweep the marked patch toward the drain"
+      : "Rub back and forth · Push mud into the drain"
     : held
-      ? "Hold to push · F for precision view"
+      ? navigator.maxTouchPoints
+        ? "Drag to look · Tap Focus to clean"
+        : "Move mouse to look · F to clean"
       : navigator.maxTouchPoints
         ? "Move with pad · Drag to look"
-        : "WASD to walk · Drag to look";
+        : "WASD to walk · Move mouse to look";
 }
 function take() {
   if (!held && !pick.hidden && player.distanceTo(dock) < 3.25 && !dialog.open) {
@@ -282,7 +306,7 @@ window.onblur = () => {
 };
 window.onkeydown = (e) => {
   if (dialog.open || e.repeat) return;
-  keys.add(e.code);
+  if (!focus) keys.add(e.code);
   if (e.code === "KeyE") take();
   if (e.code === "KeyF" && held) mode.click();
   if (e.code === "Escape") popup();
@@ -308,12 +332,18 @@ stick.onlostpointercapture = () => {
   jx = jy = 0;
 };
 canvas.onpointerdown = (e) => {
-  if (drag !== -1 || dialog.open) return;
+  if (
+    drag !== -1 ||
+    dialog.open ||
+    e.button !== 0 ||
+    (!focus && e.pointerType === "mouse")
+  )
+    return;
   drag = e.pointerId;
   canvas.setPointerCapture(drag);
   px = e.clientX;
   py = e.clientY;
-  if (held && tip(px, py)) {
+  if (focus && held && tip(px, py)) {
     last.copy(hit);
     // Allow starting a little ahead of a ridge, without swiping the rug twice.
     if (focus) {
@@ -327,17 +357,28 @@ canvas.onpointerdown = (e) => {
     }
   } else last.y = -1;
 };
+canvas.onpointerenter = canvas.onpointerleave = () => {
+  lookOrigin = false;
+};
 canvas.onpointermove = (e) => {
-  if (drag === e.pointerId) {
-    if (!focus) {
-      yaw -= (e.clientX - px) * 0.005;
-      pitch = clamp(pitch + (e.clientY - py) * 0.005, -0.85, 1.48);
+  if (dialog.open || done) return;
+  if (!focus) {
+    const mouse = e.pointerType === "mouse";
+    if (!mouse && drag !== e.pointerId) return;
+    if (!mouse || lookOrigin) {
+      yaw -= (e.clientX - px) * 0.004;
+      pitch = clamp(pitch + (e.clientY - py) * 0.004, -0.85, 1.48);
       view();
     }
-    if (held && tip(e.clientX, e.clientY)) {
-      if (last.y > 0) sweep();
-      else last.copy(hit);
-    } else last.y = -1;
+    lookOrigin = mouse;
+  } else {
+    if (drag !== -1 && drag !== e.pointerId) return;
+    if (drag === e.pointerId && held) {
+      if (tip(e.clientX, e.clientY)) {
+        if (last.y > 0) sweep();
+        else last.copy(hit);
+      } else last.y = -1;
+    }
   }
   px = e.clientX;
   py = e.clientY;
@@ -359,7 +400,7 @@ renderer.setAnimationLoop(() => {
       m.position.z -= dt * m.userData.speed;
       m.visible = m.position.z > -1.75;
     }
-  if (!focus) {
+  if (!focus && !dialog.open) {
     const x = Number(keys.has("KeyD")) - Number(keys.has("KeyA")) + jx,
       z = Number(keys.has("KeyS")) - Number(keys.has("KeyW")) + jy;
     const speed = (dt * 2.2) / Math.max(1, Math.hypot(x, z));
@@ -380,27 +421,19 @@ renderer.setAnimationLoop(() => {
     p.y = 1.06;
     p.project(camera);
     const can = player.distanceTo(dock) < 3.25;
-    pick.hidden = p.z > 1 || Math.abs(p.x) > 1.7 || Math.abs(p.y) > 1;
-    pick.style.left =
-      clamp(((p.x + 1) * innerWidth) / 2, 87, innerWidth - 87) + "px";
-    pick.style.top =
-      clamp(((1 - p.y) * innerHeight) / 2, 95, innerHeight - 75) + "px";
+    marker.hidden = p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1;
+    marker.style.left = ((p.x + 1) * innerWidth) / 2 + "px";
+    marker.style.top = ((1 - p.y) * innerHeight) / 2 + "px";
+    // Keep the pickup button reachable while mouse movement turns the view.
+    pick.hidden = !can && marker.hidden;
+    pick.style.left = "50%";
+    pick.style.top = "73%";
     pick.textContent = can ? "E  ·  Take squeegee" : "Move closer";
     glow.intensity = 2 + Math.sin(clock.elapsedTime * 3);
-  } else if (!done) {
-    if (!tip(px, py)) {
-      hit.set(0, -0.65, -1.1).applyMatrix4(camera.matrixWorld);
-      last.y = -1;
-    } else if (
-      drag !== -1 &&
-      !focus &&
-      last.y > 0 &&
-      last.distanceTo(hit) > 0.001
-    )
-      sweep();
+  } else if (focus && !done && tip(px, py)) {
     blade.position.copy(hit);
     blade.position.y += drag === -1 ? 0.09 : 0;
-    blade.rotation.set(focus ? 1.12 : 0.88, focus ? 0 : yaw, 0, "YXZ");
+    blade.rotation.set(1.12, 0, 0, "YXZ");
   }
   if (target.visible)
     target.scale.setScalar(1 + 0.1 * Math.sin(clock.elapsedTime * 4));

@@ -35,3 +35,7 @@ Indigo Runner uses bound soil and loose mud. Returning the blade loosens dirt in
 ## 2.2 final traces and wet ridge
 
 Supersedes the strict zero-residue completion rule in 2.1. During the final 5% a pulsing ring locates a dense patch. At 99% only scattered traces qualify for cleanup. At 99.9% the last trace clears unconditionally. The moving and resting mud share one continuous surface derived from the simulation. A half pass still gives no drain credit.
+
+## 2.3 separate walk and clean controls
+
+Mouse movement turns the view without clicking during Walk. Touch players drag to turn. Equipment pickup enters Focus. F or the mode button switches between movement and cleaning, clears captured input and preserves dirt state. The pickup prompt stays fixed while the amber marker tracks the tool.
