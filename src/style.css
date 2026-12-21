@@ -179,3 +179,17 @@ header strong {
   font-size: 14px;
   letter-spacing: 1px;
 }
+#soil {
+  top: 85%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 12px;
+  padding: 7px 14px;
+  white-space: nowrap;
+  z-index: 1;
+}
+body:has(#soil:not([hidden])) footer {
+  bottom: 1%;
+  padding: 5px 12px;
+  font-size: 11px;
+}

@@ -45,3 +45,7 @@ Mouse movement turns the view without clicking during Walk. Touch players drag t
 Branch studio/full-wash builds on studio/realism at f3901bd. Review after PR #2. The guided job covers seven steps using six tools. The pressure washer returns for rinsing. Equipment automatically returns after every step. Existing Walk and Focus separation, persistent ridges and residue assist remain. In-progress jobs use one versioned local browser checkpoint. No cross-device sync, orders, payments, or SDK in this phase.
 
 Tests cover stage prerequisites, treatment coverage, soil mass, moisture, checkpoint validation and restoration, and the blade transport cases. Browser scenarios include a reload in the middle of detergent application, paused input, lifting and resuming a partial squeegee stroke, completion and restart. Physical mobile and integrated GPU testing remain open.
+
+## 3.1 · Foam bloom
+
+New jobs start on heavy soil with a fictional acid jug and a dedicated foam rinse. Select standard before pickup for the seven-step job. Bubble clusters grow from treated cells, deflate and disappear as foam is removed. Earlier version 1 saves remain standard. PR #3 merged into studio/realism, so this branch includes the full wash changes for main.

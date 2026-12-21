@@ -1,3 +1,4 @@
+import { bubbles, tickBubbles, rebuildBubbles } from "./bubbles";
 import { place } from "./tools";
 import { fresh, decode, encode, measure, apply, advance, stages } from "./wash";
 const slot = "loom.runner.3";
@@ -9,7 +10,7 @@ function restore() {
   } catch {
     storageOK = false;
   }
-  return fresh();
+  return fresh(true);
 }
 let timer = 0;
 function save() {
@@ -86,7 +87,7 @@ el("audio").onclick = () => {
   audio?.stop();
   el("audio").textContent = muted ? "Sound off" : "Sound on";
 };
-scene.add(ridge);
+scene.add(ridge, bubbles);
 
 const target = new T.Mesh(
   new T.RingGeometry(0.107, 0.126, 48),
@@ -277,7 +278,15 @@ function change() {
   dock = active.base;
   glow.position.set(dock.x, 1.05, dock.z + 0.15);
   document.querySelector("header small")!.textContent = stages[grid.stage][0];
-  el("step").textContent = grid.stage + 1 + " / 7";
+  el("step").textContent = grid.heavy
+    ? ((grid.stage + 2) % 9) + 1 + " / 9"
+    : grid.stage + 1 + " / 7";
+  el("soil").hidden =
+    held || grid.stage !== (grid.heavy ? 7 : 0) || grid.coverage.some(Boolean);
+  el("soil").textContent = grid.heavy
+    ? "Heavy soil · Switch to standard"
+    : "Standard · Switch to heavy soil";
+
   el("storage").hidden = storageOK;
   if (held) marker.hidden = true;
   if (focus) {
@@ -313,6 +322,13 @@ function take() {
   }
 }
 pick.onclick = take;
+el("soil").onclick = () => {
+  if (held || grid.coverage.some(Boolean)) return;
+  grid = fresh(!grid.heavy);
+  dirty = true;
+  change();
+  save();
+};
 mode.onclick = () => {
   focus = !focus;
   change();
@@ -324,14 +340,18 @@ function popup() {
   dialog.querySelector("p")!.textContent = done
     ? "Indigo runner · 100% clean"
     : "Wash bay 01";
-  el("again").textContent = done ? "Clean again" : "Resume";
+  el("again").textContent = done
+    ? grid.heavy
+      ? "Play standard wash"
+      : "Play heavy wash"
+    : "Resume";
   dialog.showModal();
 }
 el("pause").onclick = popup;
 el("again").onclick = () => {
   dialog.close();
   if (done) {
-    grid = fresh();
+    grid = fresh(!grid.heavy);
     for (const m of runoff) m.visible = false;
     dirty = true;
     held = focus = done = false;
@@ -470,7 +490,7 @@ renderer.setAnimationLoop(() => {
   view();
   if (!held) {
     const p = dock.clone();
-    p.y = 1.05;
+    p.y = grid.stage === 7 ? 0.51 : 1.05;
     p.project(camera);
     const can = player.distanceTo(dock) < 3.25;
     marker.hidden = p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1;
@@ -501,7 +521,9 @@ renderer.setAnimationLoop(() => {
           ? navigator.maxTouchPoints
             ? "Drag to look · Pad to walk"
             : "WASD to walk · Move mouse to look"
-          : "Next · " + stages[grid.stage][0];
+          : grid.stage === 7
+            ? "Heavy soil · Fictional foam treatment"
+            : "Next · " + stages[grid.stage][0];
     glow.intensity = 2 + Math.sin(clock.elapsedTime * 3);
   } else if (focus && !done && tip(px, py)) {
     active.root.position.copy(hit);
@@ -512,7 +534,9 @@ renderer.setAnimationLoop(() => {
   }
   if (target.visible)
     target.scale.setScalar(1 + 0.1 * Math.sin(clock.elapsedTime * 4));
+  tickBubbles(clock.elapsedTime);
   if (dirty) {
+    rebuildBubbles(grid);
     refresh(grid, overlay);
     dirty = false;
   }

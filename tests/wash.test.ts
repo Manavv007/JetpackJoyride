@@ -80,3 +80,21 @@ test("invalid snapshots rejected", () => {
   for (const s of ["{}", "[1,2]", "[3,0]", "[1,8]", "bad"])
     expect(() => decode(s)).toThrow();
 });
+test("heavy jobs bloom first and must clear the extra soil before prewash", () => {
+  const g = fresh(true);
+  expect(g.stage).toBe(7);
+  apply(g, 10, 10, 10, 80);
+  expect(g.foam[10 * 128 + 10]).toBe(1);
+  expect(g.foam[127]).toBe(0);
+  expect(advance(g)).toBe(false);
+  cover(g);
+  expect(advance(g)).toBe(true);
+  const resumed = decode(encode(g));
+  expect(resumed.stage).toBe(8);
+  cover(resumed);
+  expect(advance(resumed)).toBe(true);
+  expect(resumed.stage).toBe(0);
+  expect(resumed.foam.some(Boolean)).toBe(false);
+  expect(resumed.total).toBeCloseTo(fresh().total, 2);
+  expect(decode(encode(resumed)).heavy).toBe(true);
+});

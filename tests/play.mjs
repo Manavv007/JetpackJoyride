@@ -64,9 +64,12 @@ try {
       );
       await page.mouse.move(350, 212);
     }
-    for (let stage = 0; stage < 7; stage++) {
+    for (const stage of [7, 8, 0, 1, 2, 3, 4, 5, 6]) {
       await page.waitForSelector("#pick");
-      assert.equal(await page.textContent("#step"), stage + 1 + " / 7");
+      assert.equal(
+        await page.textContent("#step"),
+        ((stage + 2) % 9) + 1 + " / 9",
+      );
       console.log(
         touch ? "touch" : "mouse",
         stage,

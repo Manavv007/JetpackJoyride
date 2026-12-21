@@ -1,6 +1,6 @@
 # Loom · Wash Bay 01
 
-Phase 3 prototype for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
+Phase 3.1 prototype for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
 
 ### Play locally
 
@@ -12,6 +12,8 @@ Use Node.js 24. Run `npm ci` and `npm run dev` from the repository root. Open th
 - Rub back and forth to loosen embedded dirt. Partial strokes leave ridges that must reach the far drain. A ring marks remaining patches in the last 5%. Isolated traces clear at 99% and the last 0.1% is automatically rinsed. Clean again resets the session.
 
 ### Full wash
+
+Start with Heavy soil for the nine-step game. Pour the fictional Fizz Acid over the dirty rug and clear its foam with the washer. The following seven steps are shared with Standard. Switch soil modes before taking the first tool. Existing saves resume their original sequence. The treatment is a game effect only.
 
 1. Wet the dry rug with the blue pressure washer.
 2. Cover the damp fibres with detergent from the white sprayer.
@@ -37,4 +39,4 @@ No external game assets or services. All meshes, patterns and sound are generate
 
 Use Pause → Quality to switch between High and Lite. Lite caps the drawing buffer and disables dynamic shadows. Append `?quality=lite` to start in Lite. The blade transports slurry on the CPU. A 128 × 192 texture carries the dirt and water fields to the GPU. Procedural shading, a deforming foam crest and synthetic scrape, wash and drain layers respond to movement.
 
-After building, install Chromium and FFmpeg with `npx playwright-core install chromium ffmpeg`. Run `npm run capture` for a silent browser recording in captures/ using the seven-stage smoke test in Lite mode. Run npm run smoke with GAME_URL set to a file URL to check a standalone export.
+After building, install Chromium and FFmpeg with `npx playwright-core install chromium ffmpeg`. Run `npm run capture` for a silent browser recording in captures/ using the heavy-soil smoke test in Lite mode. Run npm run smoke with GAME_URL set to a file URL to check a standalone export.

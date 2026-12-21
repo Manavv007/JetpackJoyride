@@ -89,16 +89,16 @@ vec3 soil=mix(vec3(.046,.022,.011),vec3(.29,.157,.074),smoothstep(.18,.85,n.r));
 soil=mix(soil,vec3(.84,.77,.61),lather*(.54+.46*n.g));
 diffuseColor.rgb=mix(diffuseColor.rgb,soil,mud);
 float suds=state.a;
-float bubbles=smoothstep(.37,.84,n.b+.19*n.g);
+float bubbles=smoothstep(.25,.83,n.r+.13*n.b);
 vec3 soap=mix(vec3(.37,.19,.074),vec3(.96,.97,.94),smoothstep(.69,.94,suds));
 if(suds<.4)soap=vec3(.86,.9,.92);
-diffuseColor.rgb=mix(diffuseColor.rgb,soap*(.67+.33*bubbles),smoothstep(.02,.4,suds)*.88);
+diffuseColor.rgb=mix(diffuseColor.rgb,soap*(.52+.48*bubbles),smoothstep(.02,.4,suds)*.88);
 wet=clamp(state.g*1.19,0.,1.);
 diffuseColor.rgb*=1.-wet*.45;
 if(state.g>.04&&state.g<.42&&suds<.02)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.015,.08,.128),.27);
 if(suds>.02)diffuseColor.rgb+=vec3(.12*bubbles);
 
-relief=mix(n.b*.0014,n.r*.022+n.b*.0014+ridges*.017,mud)+suds*.008*n.b;
+relief=mix(n.b*.0014,n.r*.022+n.b*.0014+ridges*.017,mud)+suds*.019*n.r;
 if(guide && min(fract(st.x*8.),fract(st.y*12.))<.025)diffuseColor.rgb=vec3(1.);
 `
               : `

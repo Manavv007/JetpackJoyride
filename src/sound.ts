@@ -33,8 +33,9 @@ export function washAudio() {
       drain(0, 600);
     },
     tool(stage: number) {
-      const pitch = [3100, 1600, 195, 0, 2700, 370, 850][stage];
-      grit(0.28, pitch, 0.13);
+      const pitch = [3100, 1600, 195, 0, 2700, 370, 850, 2150, 3100][stage];
+      grit(0.28, pitch, stage === 7 ? 0.55 : 0.13);
+      if (stage === 7) drain(0.29, 950, 0.65);
       wash(0.32, stage === 2 ? 260 : 660, 0.11);
     },
     play(speed: number, load: number, out: boolean) {

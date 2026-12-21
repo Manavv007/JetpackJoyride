@@ -11,13 +11,21 @@ export const stages = [
   ["Rinse", "pressure washer", "Rinse away the remaining suds"],
   ["Extract", "extractor", "Vacuum up the standing water"],
   ["Dry", "air dryer", "Dry the damp patches to restore the pile"],
+  [
+    "Acid bloom",
+    "Fizz Acid jug",
+    "Pour across the heavy soil · Watch the bubbles rise",
+  ],
+  ["Clear foam", "pressure washer", "Wash away the foam and loosened grime"],
 ] as const;
-export function fresh() {
+export function fresh(heavy = false) {
   const g = runner();
   g.water.fill(0);
+  if (heavy) for (let i = 0; i < g.slurry.length; i++) g.slurry[i] += 0.32;
   return {
     ...g,
-    stage: 0,
+    heavy,
+    stage: heavy ? 7 : 0,
     total: remaining(g),
     foam: new Float32Array(g.water.length),
     coverage: new Uint8Array(g.water.length),
@@ -28,6 +36,15 @@ function treat(g: Job, i: number) {
   if (g.coverage[i]) return;
   g.coverage[i] = 1;
   switch (g.stage) {
+    case 7:
+      g.foam[i] = 1;
+      g.water[i] = 0.65;
+      break;
+    case 8:
+      g.foam[i] = 0;
+      g.slurry[i] = Math.max(0, g.slurry[i] - 0.32);
+      g.water[i] = 0.15;
+      break;
     case 0:
       g.water[i] = 1;
       break;
@@ -56,7 +73,7 @@ function treat(g: Job, i: number) {
 // Distance to the swept segment keeps broad strokes continuous on slow devices.
 export function apply(g: Job, x0: number, y0: number, x: number, y: number) {
   if (g.stage === 3) return;
-  const radius = [25, 25, 24, 0, 25, 24, 26][g.stage];
+  const radius = [25, 25, 24, 0, 25, 24, 26, 24, 26][g.stage];
   const dx = x - x0,
     dy = y - y0,
     len = dx * dx + dy * dy;
@@ -92,12 +109,13 @@ export function measure(g: Job) {
   return { percent, spot: percent >= 85 ? spot : -1 };
 }
 export function advance(g: Job) {
-  if (measure(g).percent !== 100 || g.stage >= 6) return false;
+  if (measure(g).percent !== 100 || g.stage === 6) return false;
   if (g.stage === 3) {
     g.water.fill(0.16);
     g.foam.fill(0.22);
   }
-  g.stage++;
+  if (g.stage === 8) g.total = remaining(g);
+  g.stage = g.stage === 8 ? 0 : g.stage + 1;
   g.coverage.fill(0);
   return true;
 }
@@ -110,13 +128,22 @@ export function encode(g: Job) {
       text += String.fromCharCode(...bytes.subarray(i, i + 8192));
     return btoa(text);
   });
-  return JSON.stringify([1, g.stage, ...parts]);
+  return JSON.stringify([2, g.stage, g.heavy, ...parts]);
 }
 export function decode(raw: string) {
   const [v, s, ...parts] = JSON.parse(raw);
-  if (v !== 1 || !Number.isInteger(s) || s < 0 || s >= stages.length)
+  if (
+    (v !== 1 && v !== 2) ||
+    !Number.isInteger(s) ||
+    s < 0 ||
+    s >= stages.length
+  )
     throw Error("Invalid wash");
-  const g = fresh();
+  const heavy = v === 2 ? parts.shift() : false;
+  if (typeof heavy !== "boolean" || (!heavy && s > 6))
+    throw Error("Invalid mode");
+  const g = fresh(heavy);
+  if (heavy && s < 7) g.total = remaining(runner());
   g.stage = s;
   names.forEach((n, i) => {
     const bytes = atob(parts[i]);
