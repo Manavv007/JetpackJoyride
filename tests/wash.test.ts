@@ -98,3 +98,22 @@ test("heavy jobs bloom first and must clear the extra soil before prewash", () =
   expect(resumed.total).toBeCloseTo(fresh().total, 2);
   expect(decode(encode(resumed)).heavy).toBe(true);
 });
+test.each([0, 1, 2, 4, 5, 6, 7, 8])(
+  "stage %i requires every cell including the last corner",
+  (stage) => {
+    const g = fresh(stage >= 7);
+    g.stage = stage;
+    for (const missing of [2458, 300, 1]) {
+      g.coverage.fill(1);
+      g.coverage.fill(0, 0, missing);
+      const before = encode(g);
+      expect(measure(g).percent).toBeLessThan(100);
+      expect(measure(g).spot).toBeGreaterThanOrEqual(0);
+      expect(advance(g)).toBe(false);
+      expect(encode(g)).toBe(before);
+    }
+    expect(measure(g).percent).toBe(99.9);
+    apply(g, 0, 0, 0, 0);
+    expect(measure(g)).toEqual({ percent: 100, spot: -1 });
+  },
+);

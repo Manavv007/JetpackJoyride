@@ -9,7 +9,7 @@ Use Node.js 24. Run `npm ci` and `npm run dev` from the repository root. Open th
 - Walk with WASD or the touch pad. Move the mouse freely to turn, or drag on touchscreens. Take the highlighted tool with E or tap its label.
 - Precision view opens automatically. Drag from just below the near fringe up past the far edge. Release before starting the next pass. Overlap your passes. The percentage shows progress for the current step. During squeegeeing it tracks mud pushed toward the drain. Sweep missed patches toward the drain.
 - F or the lower right button switches between walking and precision. Only Focus accepts cleaning strokes. Walk puts the blade away. Switching cancels any held stroke. Escape pauses. G toggles a grid overlay for debugging.
-- Rub back and forth to loosen embedded dirt. Partial strokes leave ridges that must reach the far drain. A ring marks remaining patches in the last 5%. Isolated traces clear at 99% and the last 0.1% is automatically rinsed. Clean again resets the session.
+- Rub back and forth to loosen embedded dirt. Partial strokes leave ridges that must reach the far drain. A ring marks remaining patches in the last 5%. Even a single speck stays marked until it reaches the drain. Clean again resets the session.
 
 ### Full wash
 
@@ -23,7 +23,7 @@ Start with Heavy soil for the nine-step game. Pour the fictional Fizz Acid over 
 6. Use the extractor to remove standing water.
 7. Pass the dryer over the darker damp areas and choose Clean again to restart.
 
-Every completed step returns the equipment and highlights the next pickup. The progress bar resets for each new step. For surface coverage stages a small assist finishes the final 1.5%. If you exit Focus, press F or tap Focus to return. After a reload, take the indicated tool to continue the saved stage.
+Every completed step returns the equipment and highlights the next pickup. The progress bar resets for each new step. Each tool requires full coverage. The last patch stays marked and the bar shows 100% before the next pickup. If you exit Focus, press F or tap Focus to return. After a reload, take the indicated tool to continue the saved stage.
 
 One localStorage slot saves the job after an input pause, between steps, on pause and on page exit. Keep using the same URL and browser profile. Browsers can restrict local file storage. If the session-only warning appears, use the HTTP version for persistence. Completion removes the checkpoint.
 

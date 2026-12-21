@@ -68,7 +68,7 @@ export function drainedPercent(g: Grid, initial: number) {
       );
 }
 
-// Finish isolated residue, but preserve a visible cluster even near the end.
+// Mark remaining soil without changing the simulation.
 // A 9x9 neighbourhood measures the patch, rather than a single tall texel.
 export function finishCheck(g: Grid, initial: number) {
   const percent = drainedPercent(g, initial);
@@ -91,11 +91,6 @@ export function finishCheck(g: Grid, initial: number) {
       spot = p;
       peak = score;
     }
-  }
-  if (percent >= 99.9 || (percent >= 99 && peak < 15)) {
-    slurry.fill(0);
-    bound?.fill(0);
-    return { percent: 100, spot: -1 };
   }
   return { percent, spot };
 }

@@ -49,3 +49,7 @@ Tests cover stage prerequisites, treatment coverage, soil mass, moisture, checkp
 ## 3.1 · Foam bloom
 
 New jobs start on heavy soil with a fictional acid jug and a dedicated foam rinse. Select standard before pickup for the seven-step job. Bubble clusters grow from treated cells, deflate and disappear as foam is removed. Earlier version 1 saves remain standard. PR #3 merged into studio/realism, so this branch includes the full wash changes for main.
+
+## 3.2 · Full completion
+
+Supersedes the coverage and residue shortcuts in earlier versions. Every stage now requires the last untreated cell or the last remaining soil to be removed by the player. Progress rounds down to tenths. The final patch is marked directly on the rug. The completed percentage stays on screen for 800 ms before returning to tool selection. The next checkpoint is saved immediately.

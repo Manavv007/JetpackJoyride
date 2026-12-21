@@ -17,6 +17,15 @@ try {
     });
     page.setDefaultTimeout(60000);
     const errors = [];
+    await page.addInitScript(() => {
+      window.finished = [];
+      new MutationObserver(() => {
+        if (document.querySelector("#percent")?.textContent === "100%") {
+          const label = document.querySelector("#step").textContent;
+          if (!window.finished.includes(label)) window.finished.push(label);
+        }
+      }).observe(document, { subtree: true, childList: true });
+    });
     page.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text());
     });
@@ -115,7 +124,13 @@ try {
           }
         }
       }
-      console.log("end", await page.textContent("#percent"));
+      assert(
+        await page.evaluate(
+          (s) => window.finished.includes(s),
+          ((stage + 2) % 9) + 1 + " / 9",
+        ),
+        "missing 100% for stage " + stage,
+      );
     }
     await page.waitForSelector("dialog[open]");
     assert.equal(await page.textContent("#percent"), "100%");

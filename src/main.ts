@@ -175,9 +175,14 @@ function readout() {
     );
   if (focus)
     hint.textContent =
-      spot >= 0 ? "Finish the marked patch" : stages[grid.stage][2];
+      spot >= 0
+        ? grid.stage === 3
+          ? "Push the marked soil all the way to the drain"
+          : "Cover the marked patch"
+        : stages[grid.stage][2];
   return percent;
 }
+let completedUntil = 0;
 function finishStroke() {
   dirty = true;
   if (readout() !== 100) {
@@ -186,9 +191,11 @@ function finishStroke() {
   }
   release();
   if (advance(grid)) {
-    focus = held = false;
-    glow.visible = true;
-    change();
+    // Save the next stage immediately but display the completed pass first.
+    completedUntil = performance.now() + 800;
+    active.root.visible = false;
+    mode.hidden = true;
+    hint.textContent = "100% complete · Next up, " + stages[grid.stage][0];
   } else {
     done = true;
     active.root.visible = false;
@@ -197,7 +204,7 @@ function finishStroke() {
   save();
 }
 function sweep() {
-  if (!focus || !held || done || dialog.open) return;
+  if (completedUntil || !focus || !held || done || dialog.open) return;
   if (grid.stage !== 3) {
     apply(
       grid,
@@ -373,7 +380,7 @@ window.onblur = () => {
   if (!dialog.open) popup();
 };
 window.onkeydown = (e) => {
-  if (dialog.open || e.repeat) return;
+  if (completedUntil || dialog.open || e.repeat) return;
   if (!focus) keys.add(e.code);
   if (e.code === "KeyE") take();
   if (e.code === "KeyF" && held) mode.click();
@@ -400,6 +407,7 @@ stick.onlostpointercapture = () => {
   jx = jy = 0;
 };
 canvas.onpointerdown = (e) => {
+  if (completedUntil) return;
   if (
     drag !== -1 ||
     dialog.open ||
@@ -467,6 +475,12 @@ change();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta());
   if (dialog.open && !dirty) return;
+  if (completedUntil && performance.now() >= completedUntil && !dialog.open) {
+    completedUntil = 0;
+    focus = held = false;
+    glow.visible = true;
+    change();
+  }
   for (const m of runoff)
     if (m.visible) {
       m.position.z -= dt * m.userData.speed;

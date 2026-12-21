@@ -101,11 +101,8 @@ export function measure(g: Job) {
   for (let i = 0; i < g.coverage.length; i++)
     if (g.coverage[i]) count++;
     else spot = i;
-  if (count >= g.coverage.length * 0.985) {
-    for (let i = 0; i < g.coverage.length; i++) treat(g, i);
-    return { percent: 100, spot: -1 };
-  }
-  const percent = Math.floor((count * 100) / g.coverage.length);
+  // Measurement must never treat cells the player has not reached.
+  const percent = Math.floor((count * 1000) / g.coverage.length) / 10;
   return { percent, spot: percent >= 85 ? spot : -1 };
 }
 export function advance(g: Job) {
