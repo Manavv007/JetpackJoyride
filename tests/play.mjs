@@ -14,10 +14,14 @@ try {
     });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e));
-    await page.goto(server.resolvedUrls.local[0]);
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    await page.goto(process.env.GAME_URL || server.resolvedUrls.local[0]);
     await page.waitForFunction(
       () => document.querySelector("#pick").style.left,
     );
+    if (!hasTouch) await page.screenshot({ path: "studio.png" });
     if (hasTouch) await page.tap("#pick");
     else await page.keyboard.press("e");
     await page.waitForSelector("#mode");
@@ -46,6 +50,8 @@ try {
             touchPoints: [{ x, y }],
           });
         else await page.mouse.move(x, y);
+        if (!hasTouch && col === 0 && i === 3)
+          await page.screenshot({ path: "stroke.png" });
       }
       if (hasTouch)
         await client.send("Input.dispatchTouchEvent", {

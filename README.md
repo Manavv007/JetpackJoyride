@@ -18,3 +18,9 @@ Run npm run typecheck, npm run lint (formatting), npm test and npm run build. In
 ### Scope
 
 No external game assets or services. All meshes, patterns and sound are generated locally. The simulation uses a 128 × 192 surface and swept blade events. The visual drain effect is illustrative. This build has no persistence, monetisation or SDK. See [status](STATUS.md).
+
+### Phase 2
+
+Use Pause → Quality to switch between High and Lite. Lite caps the drawing buffer and disables dynamic shadows. Append `?quality=lite` to start in Lite. The blade transports slurry on the CPU. A 128 × 192 texture carries the dirt and water fields to the GPU. Procedural shading, a deforming foam crest and synthetic scrape, wash and drain layers respond to movement.
+
+After building, install Chromium and FFmpeg with `npx playwright-core install chromium ffmpeg`. Run `npm run capture` for a silent browser recording in captures/ and frame interval statistics. Set LITE=1 for the lower-cost version. Run npm run smoke with GAME_URL set to a file URL to check a standalone export.

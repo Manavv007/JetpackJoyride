@@ -1,6 +1,18 @@
 import * as T from "three";
 import "./style.css";
-import { scene, camera, blade, stand, glow, box, refresh } from "./world";
+import { crest } from "./equipment";
+import { washAudio } from "./sound";
+import {
+  scene,
+  camera,
+  blade,
+  hand,
+  reflections,
+  stand,
+  glow,
+  box,
+  refresh,
+} from "./world";
 import { fixture, result, scratch } from "./sim/contracts";
 import { stepBlade } from "./sim/blade";
 const el = (id: string) => document.getElementById(id)!;
@@ -9,16 +21,18 @@ const pick = el("pick"),
   stick = el("stick"),
   dialog = document.querySelector("dialog")!,
   hint = document.querySelector("footer")!;
+let lite = new URLSearchParams(location.search).get("quality") === "lite";
 const renderer = new T.WebGLRenderer({ antialias: true });
 const canvas = renderer.domElement;
 document.body.prepend(canvas);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !lite;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
+reflections(renderer);
 const start = new T.Vector3(0, 1.58, 3.36),
   dock = blade.position.clone(),
   player = start.clone();
 let yaw = 0,
-  pitch = 0.44,
+  pitch = 0.36,
   held = false,
   focus = false,
   done = false,
@@ -36,56 +50,31 @@ let drag = -1,
   py = 0,
   dirty = true;
 const clamp = T.MathUtils.clamp;
-let audio: AudioContext | undefined, gain: GainNode | undefined;
+let audio: ReturnType<typeof washAudio> | undefined;
 function unlock() {
-  if (!audio) {
-    audio = new AudioContext();
-    gain = audio.createGain();
-    gain.gain.value = 0;
-    gain.connect(audio.destination);
-    const buf = audio.createBuffer(1, 24000, 24000);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() - 0.5;
-    const src = audio.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    const filter = audio.createBiquadFilter();
-    filter.frequency.value = 950;
-    src.connect(filter).connect(gain);
-    src.start();
+  if (window.AudioContext) {
+    audio ??= washAudio();
+    audio.resume();
   }
-  void audio.resume();
-}
-function sound(v: number) {
-  if (audio && gain)
-    gain.gain.setTargetAtTime(muted ? 0 : v, audio.currentTime, 0.035);
 }
 el("audio").onclick = () => {
   muted = !muted;
-  sound(0);
+  audio?.stop();
   el("audio").textContent = muted ? "Sound off" : "Sound on";
 };
-const hand = new T.Group();
-scene.add(hand);
-box(0, 0, 0, 0.095, 0.14, 0.12, 0x163e45, hand);
-for (let i = 0; i < 4; i++)
-  box(
-    -0.04,
-    0.045 - i * 0.03,
-    0,
-    0.056,
-    0.028,
-    0.108,
-    0x255761,
-    hand,
-    true,
-  ).rotation.x = Math.PI / 2;
-box(0.065, -0.07, 0.04, 0.13, 0.18, 0.13, 0xc48e43, hand, true).rotation.z =
-  0.6;
-const wave = box(0, 0, 0, 0.66, 0.085, 0.075, 0x80502b);
+const { group: wave, update: updateWave } = crest();
+scene.add(wave);
+let load = 0;
 wave.visible = hand.visible = false;
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(
+    Math.min(
+      devicePixelRatio,
+      lite ? 0.72 : 1.5,
+      Math.sqrt((lite ? 480000 : 2073600) / (innerWidth * innerHeight)),
+    ),
+  );
+  el("quality").textContent = lite ? "Quality · Lite" : "Quality · High";
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.fov = focus
@@ -93,6 +82,15 @@ function resize() {
     : 65;
   camera.updateProjectionMatrix();
 }
+el("quality").onclick = () => {
+  lite = !lite;
+  renderer.shadowMap.enabled = !lite;
+  scene.traverse((o) => {
+    if (o instanceof T.Mesh) o.material.needsUpdate = true;
+  });
+  resize();
+  dirty = true;
+};
 window.onresize = resize;
 resize();
 function view() {
@@ -147,12 +145,19 @@ function sweep() {
     tmp,
     r,
   );
+  const speed = Math.min(
+    1,
+    (last.distanceTo(hit) * 1000) /
+      Math.max(5, performance.now() - strokeTime) /
+      2,
+  );
   last.copy(hit);
-  wave.visible = r.volume > 0;
-  sound(wave.visible ? 0.32 : 0);
-  if (!wave.visible) return;
+  wave.visible = r.volume > 0 && hit.z > -1.5;
+  load = Math.min(1, r.volume / 2000);
+  if (r.volume > 0 && !muted) audio?.play(speed, load, r.slurry > 0);
+  if (r.volume <= 0) return;
   strokeTime = performance.now();
-  wave.scale.y = 0.04 + Math.min(0.09, r.volume * 0.00006);
+
   if (r.slurry > 0 && hit.z < -1.45) {
     for (let i = 0; i < 12; i++) {
       const m = runoff[drop++ % runoff.length];
@@ -181,7 +186,7 @@ function release() {
   drag = joy = -1;
   jx = jy = 0;
   keys.clear();
-  sound(0);
+  audio?.stop();
   wave.visible = false;
 }
 function change() {
@@ -235,7 +240,7 @@ el("again").onclick = () => {
     dirty = true;
     held = focus = done = false;
     player.copy(start);
-    pitch = 0.44;
+    pitch = 0.36;
     yaw = discharged = 0;
     blade.visible = glow.visible = true;
     hand.visible = false;
@@ -307,7 +312,7 @@ canvas.onlostpointercapture = (e) => {
   if (e.pointerId === drag) {
     drag = -1;
     wave.visible = false;
-    sound(0);
+    audio?.stop();
   }
 };
 const clock = new T.Clock();
@@ -315,10 +320,6 @@ change();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta());
   if (dialog.open && !dirty) return;
-  if (performance.now() - strokeTime > 120 && wave.visible) {
-    sound(0);
-    wave.visible = false;
-  }
   for (const m of runoff)
     if (m.visible) {
       m.position.z -= dt * m.userData.speed;
@@ -366,13 +367,13 @@ renderer.setAnimationLoop(() => {
     blade.position.copy(hit);
     blade.position.y += drag === -1 ? 0.09 : 0;
     blade.rotation.set(focus ? 1.12 : 0.88, focus ? 0 : yaw, 0, "YXZ");
-    hand.position
-      .set(0.035, 1.12, 0)
-      .applyQuaternion(blade.quaternion)
-      .add(blade.position);
-    hand.quaternion.copy(blade.quaternion);
+    if (wave.visible)
+      updateWave(Math.min(performance.now(), strokeTime + 180) * 0.001, load);
     wave.rotation.y = focus ? 0 : yaw;
-    wave.position.set(0, 0.04, -0.07).applyQuaternion(wave.quaternion).add(hit);
+    wave.position
+      .set(0, 0.024, -0.065)
+      .applyQuaternion(wave.quaternion)
+      .add(hit);
   }
   if (dirty) {
     refresh(grid, overlay);

@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "prettier --check src tests index.html",
     "test": "vitest run",
-    "smoke": "node tests/play.mjs"
+    "smoke": "node tests/play.mjs",
+    "capture": "node tests/capture.mjs"
   },
   "dependencies": {
     "three": "^0.180.0"

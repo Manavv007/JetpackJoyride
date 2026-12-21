@@ -1,10 +1,21 @@
 import * as T from "three";
-import type { Grid } from "./sim/contracts";
+import { equipment } from "./equipment";
+import { wetSurface } from "./surface";
+export { refresh } from "./surface";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+export function reflections(renderer: T.WebGLRenderer) {
+  const pm = new T.PMREMGenerator(renderer),
+    room = new RoomEnvironment();
+  scene.environment = pm.fromScene(room, 0.04, 0.1, 100, { size: 64 }).texture;
+  scene.environmentIntensity = 0.23;
+  room.dispose();
+  pm.dispose();
+}
 export const scene = new T.Scene();
 scene.background = new T.Color(0xb3cccc);
 export const camera = new T.PerspectiveCamera(58, 1, 0.02, 40);
-const hemi = new T.HemisphereLight(0xf3ffff, 0xabb4b5, 1.98);
-const sun = new T.DirectionalLight(0xffefd3, 2.15);
+const hemi = new T.HemisphereLight(0xf3ffff, 0xabb4b5, 1.52);
+const sun = new T.DirectionalLight(0xffefd3, 1.85);
 sun.position.set(-3, 6, -1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -26,7 +37,7 @@ const cube = new T.BoxGeometry(),
   round = new T.CylinderGeometry(0.5, 0.5, 1, 20);
 const steel = 0x8ca2a2,
   dark = 0x203339,
-  teal = 0x106960,
+  teal = 0x124b4b,
   amber = 0xffab37;
 export function box(
   x: number,
@@ -62,10 +73,23 @@ function label(text: string, bg: string, fg: string) {
   c.fillText(text, 512, 177, 964);
   return texture(c);
 }
+const grout = paint(256);
+grout.fillStyle = "#9eafa9";
+grout.fillRect(0, 0, 256, 256);
+for (let j = 0; j < 4; j++)
+  for (let i = 0; i < 4; i++) {
+    grout.fillStyle = "hsl(177,43%," + (20 + Math.sin(i * 15 + j) * 2) + "%)";
+    grout.fillRect(i * 64 + 1, j * 64 + 1, 63, 63);
+    grout.fillStyle = "#ffffff18";
+    grout.fillRect(i * 64 + 1, j * 64 + 1, 63, 1);
+  }
+const wallTiles = texture(grout);
+wallTiles.wrapS = wallTiles.wrapT = T.RepeatWrapping;
+wallTiles.repeat.set(6, 1);
 const tile = paint(256);
 tile.fillStyle = "#818f8d";
 tile.fillRect(0, 0, 256, 256);
-tile.fillStyle = "#ced5cd";
+tile.fillStyle = "#96a7a7";
 tile.fillRect(1, 1, 253, 253);
 for (let i = 0; i < 14000; i++) {
   tile.fillStyle = "rgba(60,75,70,.08)";
@@ -74,15 +98,15 @@ for (let i = 0; i < 14000; i++) {
 const floor = texture(tile);
 floor.wrapS = floor.wrapT = T.RepeatWrapping;
 floor.repeat.set(16, 20);
-box(0, -0.06, 0, 8, 0.12, 10, floor);
+wetSurface(box(0, -0.06, 0, 8, 0.12, 10, floor).material, false);
 for (let k = 0; k < 4; k++) {
   const wall = new T.Group();
   scene.add(wall);
   wall.rotation.y = (k * Math.PI) / 2;
   const z = k % 2 ? -4 : -5,
     w = k % 2 ? 10 : 8;
-  box(0, 2, z, w, 4, 0.12, 0xe1e4d9, wall);
-  box(0, 0.65, z + 0.08, w, 1.3, 0.08, teal, wall);
+  box(0, 2, z, w, 4, 0.12, 0xadb5af, wall);
+  box(0, 0.65, z + 0.08, w, 1.3, 0.08, wallTiles, wall);
   box(0, 1.39, z + 0.1, w, 0.055, 0.06, amber, wall);
   box(0, 0.09, z + 0.12, w, 0.18, 0.12, dark, wall);
   if (k !== 0)
@@ -156,6 +180,52 @@ for (let i = 0; i < 5; i++) {
   ring.position.set(-0.92, 1.18 - i * 0.025, -4.74 + i * 0.068);
   scene.add(ring);
 }
+// Stainless hose reel, wall plumbing and a small pressure gauge.
+for (const side of [-1, 1]) {
+  const x = side * 3.81;
+  for (let j = 0; j < 2; j++) {
+    const pipe = box(
+      x,
+      1.56 + j * 0.13,
+      0,
+      0.055,
+      9.6,
+      0.055,
+      steel,
+      scene,
+      true,
+    );
+    pipe.rotation.x = Math.PI / 2;
+    pipe.material.metalness = 0.85;
+    pipe.material.roughness = 0.24;
+    for (let z = -4; z <= 4; z += 2)
+      box(
+        x,
+        1.56 + j * 0.13,
+        z,
+        0.085,
+        0.07,
+        0.085,
+        dark,
+        scene,
+        true,
+      ).rotation.x = Math.PI / 2;
+  }
+}
+box(-0.92, 1.18, -4.37, 0.62, 0.12, 0.62, dark, scene, true).rotation.x =
+  Math.PI / 2;
+box(-0.92, 1.18, -4.3, 0.51, 0.06, 0.51, steel, scene, true).rotation.x =
+  Math.PI / 2;
+box(-0.92, 1.18, -4.24, 0.18, 0.12, 0.18, amber, scene, true).rotation.x =
+  Math.PI / 2;
+box(0.78, 1.35, -4.6, 0.29, 0.12, 0.29, dark, scene, true).rotation.x =
+  Math.PI / 2;
+box(0.78, 1.35, -4.535, 0.25, 0.02, 0.25, 0xeee8d6, scene, true).rotation.x =
+  Math.PI / 2;
+box(0.8, 1.37, -4.51, 0.018, 0.13, 0.015, 0xe15525).rotation.z = -0.72;
+box(0.78, 0.68, -4.64, 0.52, 0.61, 0.21, dark);
+for (let i = 0; i < 6; i++)
+  box(0.78, 0.5 + i * 0.06, -4.52, 0.34, 0.021, 0.034, steel);
 box(0.78, 1, -4.74, 0.06, 2, 0.06, steel);
 box(0.78, 1.72, -4.66, 0.34, 0.05, 0.11, amber);
 box(0, 0.004, -1.73, 3, 0.01, 0.22, dark);
@@ -166,24 +236,50 @@ for (let i of [-1, 1]) {
   for (let k = 0; k < 45; k++)
     box(k * 0.044 - 0.97, 0.013, i * 1.54, 0.035, 0.022, 0.1, 0xcaba93);
 }
-export function tool() {
-  const group = new T.Group();
-  scene.add(group);
-  box(0, 0.045, 0, 0.68, 0.09, 0.042, 0x17242a, group);
-  box(0, 0.105, 0, 0.69, 0.065, 0.065, amber, group);
-  for (const i of [-1, 1])
-    box(i * 0.25, 0.105, 0.036, 0.028, 0.028, 0.02, dark, group);
-  box(0, 0.18, 0, 0.1, 0.16, 0.09, teal, group);
-  box(0, 0.9, 0, 0.045, 1.45, 0.045, steel, group, true);
-  box(0, 1.53, 0, 0.062, 0.36, 0.062, dark, group, true);
-  return group;
-}
-export const blade = tool();
+export const { tool: blade, hands: hand } = equipment();
+scene.add(blade);
 blade.position.set(1.18, 0.02, 1.28);
 export const stand = box(1.18, 0.03, 1.28, 0.75, 0.05, 0.23, dark);
 export const glow = new T.PointLight(0xffbc49, 2, 2);
 glow.position.set(1.18, 1.2, 1.52);
 scene.add(glow);
+// Batch repeated fixed parts without combining any interactable objects.
+function batchFixed() {
+  const parts = new Map<
+    string,
+    T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[]
+  >();
+  for (const obj of scene.children) {
+    if (
+      !(obj instanceof T.Mesh) ||
+      obj === stand ||
+      obj.material.map ||
+      obj.material.emissive.getHex() !== 0 ||
+      !obj.castShadow
+    )
+      continue;
+    const key = [
+      obj.geometry.uuid,
+      obj.material.color.getHex(),
+      obj.material.metalness,
+    ].join("/");
+    if (!parts.has(key)) parts.set(key, []);
+    parts.get(key)!.push(obj);
+  }
+  for (const list of parts.values()) {
+    if (list.length < 3) continue;
+    const first = list[0],
+      batch = new T.InstancedMesh(first.geometry, first.material, list.length);
+    list.forEach((mesh, i) => {
+      mesh.updateMatrix();
+      batch.setMatrixAt(i, mesh.matrix);
+      scene.remove(mesh);
+    });
+    batch.castShadow = batch.receiveShadow = true;
+    scene.add(batch);
+  }
+}
+batchFixed();
 const c = paint(512, 768);
 c.fillStyle = "#0d4163";
 c.fillRect(0, 0, 512, 768);
@@ -192,58 +288,66 @@ for (const pad of [5, 12, 43, 50, 57]) {
   c.strokeStyle = "#efbd72";
   c.strokeRect(pad, pad, 512 - pad * 2, 768 - pad * 2);
 }
-function flower(x: number, y: number, r: number) {
+
+// Indigo field with repeating palmettes, lozenges and nested gilt borders.
+function rosette(x: number, y: number, r: number) {
   c.save();
   c.translate(x, y);
-  for (let i = 0; i < 12; i++) {
-    c.rotate(Math.PI / 6);
-    c.fillStyle = i % 2 ? "#d96540" : "#f8db9b";
+  c.scale(r, r);
+  for (let i = 0; i < 8; i++) {
+    c.rotate(Math.PI / 4);
+    c.fillStyle = i % 2 ? "#ad482a" : "#e2ba76";
     c.beginPath();
-    c.ellipse(0, r * 0.58, r * 0.12, r * 0.42, 0, 0, 7);
+    c.moveTo(0, 0.96);
+    c.bezierCurveTo(0.08, 0.63, 0.34, 0.66, 0, 0.2);
+    c.bezierCurveTo(-0.34, 0.66, -0.08, 0.63, 0, 0.96);
+    c.fill();
+    c.fillStyle = "#133342";
+    c.beginPath();
+    c.arc(0, 0.56, 0.053, 0, 7);
     c.fill();
   }
-  c.fillStyle = "#20a39a";
+  c.fillStyle = "#f8dfb4";
   c.beginPath();
-  c.arc(0, 0, r * 0.29, 0, 7);
+  c.arc(0, 0, 0.21, 0, 7);
   c.fill();
   c.restore();
 }
-for (let i = 0; i < 16; i++)
-  for (let j = 0; j < 24; j++) {
-    if (i === 0 || j === 0 || i === 15 || j === 23)
-      flower(27 + i * 30.5, 27 + j * 31, 13);
-    else if (i % 2 && j % 2) flower(32 + i * 28, 32 + j * 30, 22);
+for (let j = 0; j < 23; j++)
+  for (let i = 0; i < 15; i++) {
+    const x = 27 + i * 32.7,
+      y = 27 + j * 32.5;
+    if (i === 0 || i === 14 || j === 0 || j === 22) rosette(x, y, 17);
+    else if (i > 1 && i < 13 && j > 1 && j < 21)
+      rosette(x, y, (i + j) % 2 ? 17 : 9);
   }
-for (let y of [148, 384, 620]) {
-  flower(256, y, y === 384 ? 182 : 90);
-  flower(256, y, 52);
-}
-const clean = c.getImageData(0, 0, 512, 768),
-  img = c.createImageData(512, 768),
-  map = texture(c);
-map.generateMipmaps = false;
-map.minFilter = T.LinearFilter;
-const rug = box(0, 0.018, 0, 2, 0.036, 3, map);
-export function refresh(g: Grid, overlay: boolean) {
-  for (let y = 0; y < 768; y++)
-    for (let x = 0; x < 512; x++) {
-      const p = (y * 512 + x) * 4,
-        m = g.slurry[(191 - (y >> 2)) * 128 + (x >> 2)];
-      const grain = (((x * 12347) ^ (y * 30931) ^ (x * y * 13)) & 31) - 16;
-      const a = Math.min(1, m * 1.36),
-        shade =
-          grain +
-          10 * Math.sin(x * 0.045 + Math.sin(y * 0.07)) +
-          6 * Math.cos(y * 0.08 + x * 0.04) +
-          (m > 1 ? 39 : 0);
-      for (let k = 0; k < 3; k++)
-        img.data[p + k] =
-          overlay && (!(x % 64) || !(y % 64))
-            ? 255
-            : (clean.data[p + k] + grain) * (1 - a) +
-              ([98, 69, 45][k] + shade) * a;
-      img.data[p + 3] = 255;
+for (const [y, r] of [
+  [384, 185],
+  [130, 71],
+  [638, 71],
+]) {
+  c.save();
+  c.translate(256, y);
+  c.scale(r, r * 1.18);
+  for (let k = 0; k < 5; k++) {
+    c.fillStyle = ["#dca966", "#882f22", "#f6d7a0", "#18384c", "#a84932"][k];
+    c.beginPath();
+    for (let i = 0; i < 32; i++) {
+      const a = (i * Math.PI) / 16,
+        d = (i % 2 ? 0.81 : 1) * (1 - k * 0.13);
+      c.lineTo(Math.cos(a) * d, Math.sin(a) * d);
     }
-  c.putImageData(img, 0, 0);
-  map.needsUpdate = true;
+    c.closePath();
+    c.fill();
+  }
+  c.restore();
+  for (let i = 0; i < 16; i++)
+    rosette(
+      256 + r * 0.69 * Math.sin((i * Math.PI) / 8),
+      y + r * 0.81 * Math.cos((i * Math.PI) / 8),
+      r * 0.102,
+    );
+  rosette(256, y, r * 0.45);
 }
+const rug = box(0, 0.018, 0, 2, 0.036, 3, texture(c));
+wetSurface(rug.material, true);

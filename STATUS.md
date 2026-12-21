@@ -2,18 +2,18 @@
 
 [Design and roadmap](CARPET_PLAN.md) · [External work order](ANTIGRAVITY.md)
 
-Phases 0 and 1 implemented together on studio/first-stroke for review.
+PR #1 merged. Phase 2 review branch is studio/realism.
 
 | Work | Owner | State | Evidence |
 |---|---|---|---|
-| Phase 0 foundation | Codex | REVIEW | Vite, Three.js, strict types, formatting, tests, workflow definition, G overlay and grid contract |
+| Phase 0 foundation | Codex | MERGED | Vite, Three.js, strict types, formatting, tests, workflow definition, G overlay and grid contract |
 | AG-01 | Codex | PROTOTYPE | Integrated locally. No external assignment. Advanced lateral overflow and dedicated performance benchmark remain open |
-| Phase 1 | Codex | REVIEW | Walk and drag, pickup, stance toggle, swept blade, drain, progress, pause and restart |
-| Phase 2 | Codex | NEXT | Production materials, hand rigs, wet shading, foam, calibrated audio and device profiles |
+| Phase 1 | Codex | MERGED | Walk and drag, pickup, stance toggle, swept blade, drain, progress, pause and restart |
+| Phase 2 | Codex | REVIEW | Procedural wet surfaces, gloved grips, foam crest, synth sound and two quality modes |
 
 Local checks passed on 21 Dec 2026. Clean npm ci from cache, typecheck, formatting, 11 Vitest cases and Vite build. Chromium software rendering at 850 × 500 on the production build passed mouse and emulated touch pickup, pause, resume, three passes (32%, 67%, 100%) and restart (0%). Hardware FPS, real phones, Safari, Edge, portal and hosted CI remain unverified.
 
-The blade updates on input and walking frames with spatial subdivision. Fixed tick scheduling and richer liquid physics remain future work. Precision uses an elevated camera. Hands and workshop are geometric placeholders. One sample job, no currency or persistence. No concurrent external implementation should be started.
+The blade updates on input and walking frames with spatial subdivision. Fixed tick scheduling and richer liquid physics remain future work. Precision uses an elevated camera. Gloves use fixed grip poses. The workshop uses procedural geometry. Full skeletal animation and production art remain open. One sample job, no currency or persistence. No concurrent external implementation should be started.
 
 ## Update with every milestone
 
@@ -22,3 +22,8 @@ Record date, branch, SHA or PR, owner, state, commands and results, measured dev
 ## Current assumptions
 
 Working title, first-person controls, optional precision stance, job counts, economy and performance targets are provisional. Realistic hands-only view, walkable studio, highlighted equipment and no toolbar are core design decisions. Physical devices remain untested. No release or monetisation has been initiated.
+
+
+## Phase 2 observations · 21 December 2026
+
+Production captures using software WebGL in Chromium at 850 × 500 reached job completion in both quality modes. Recorded animation frame intervals during capture were 116.6 ms median and 166.6 ms p95 on High and 66.6 ms median and 116.6 ms p95 on Lite. Capture overhead and software rendering make these unsuitable as physical GPU benchmarks. The 30 fps target remains unverified on real devices. Check a physical integrated GPU and phone before accepting the performance gate. The demo still covers one tool. Detergent, power washing, rotary brush and extraction remain Phase 3.
