@@ -1,3 +1,4 @@
+import { rebuildRidge } from "./ridge";
 import * as T from "three";
 import type { Grid } from "./sim/contracts";
 
@@ -8,26 +9,15 @@ field.magFilter = field.minFilter = T.LinearFilter;
 const guide = { value: false };
 export function refresh(g: Grid, overlay: boolean) {
   guide.value = overlay;
-  piles.count = 0;
+  rebuildRidge(g);
   for (let i = 0; i < g.slurry.length; i++) {
     const s = g.slurry[i];
-    if (s > 1) {
-      const h = Math.min(0.07, 0.01 + 0.008 * Math.sqrt(s));
-      cell.position.set(
-        ((i % g.w) + 0.5) / 64 - 1,
-        0.039,
-        1.5 - (Math.floor(i / g.w) + 0.5) / 64,
-      );
-      cell.scale.set(0.017, h * (0.85 + 0.15 * Math.sin(i * 33)), h * 1.15);
-      cell.updateMatrix();
-      piles.setMatrixAt(piles.count++, cell.matrix);
-    }
     pixels[i * 4] = Math.min(255, Math.round((s + (g.bound?.[i] ?? 0)) * 250));
     pixels[i * 4 + 1] = Math.min(255, Math.round(g.water[i] * 210));
     pixels[i * 4 + 2] = Math.min(255, Math.max(0, (s - 1) * 24));
     pixels[i * 4 + 3] = 255;
   }
-  piles.instanceMatrix.needsUpdate = true;
+
   field.needsUpdate = true;
 }
 
@@ -125,13 +115,3 @@ normal=normalize(normal-sign(det)*(dFdx(relief)*rx+dFdy(relief)*ry)/max(abs(det)
         );
   };
 }
-
-// Persistent ridges are reconstructed from the actual loose mud after each stroke.
-const cell = new T.Object3D();
-export const piles = new T.InstancedMesh(
-  new T.SphereGeometry(1, 8, 5),
-  new T.MeshStandardMaterial({ color: 0x76432a, roughness: 0.21 }),
-  128 * 192,
-);
-piles.frustumCulled = false;
-piles.count = 0;

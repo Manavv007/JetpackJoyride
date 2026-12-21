@@ -1,7 +1,7 @@
-import { piles } from "./surface";
+import { ridge } from "./ridge";
 import * as T from "three";
 import "./style.css";
-import { crest } from "./equipment";
+
 import { washAudio } from "./sound";
 import {
   scene,
@@ -17,7 +17,7 @@ import {
 import {
   runner,
   remaining,
-  drainedPercent,
+  finishCheck,
   result,
   scratch,
 } from "./sim/contracts";
@@ -69,11 +69,20 @@ el("audio").onclick = () => {
   audio?.stop();
   el("audio").textContent = muted ? "Sound off" : "Sound on";
 };
-const { group: wave, update: updateWave } = crest();
-scene.add(wave);
-scene.add(piles);
-let load = 0;
-wave.visible = hand.visible = false;
+scene.add(ridge);
+hand.visible = false;
+const target = new T.Mesh(
+  new T.RingGeometry(0.107, 0.126, 48),
+  new T.MeshBasicMaterial({
+    color: 0xffce64,
+    depthTest: false,
+    transparent: true,
+  }),
+);
+target.rotation.x = -Math.PI / 2;
+target.renderOrder = 5;
+target.visible = false;
+scene.add(target);
 function resize() {
   renderer.setPixelRatio(
     Math.min(
@@ -158,10 +167,10 @@ function sweep() {
       Math.max(5, performance.now() - strokeTime) /
       2,
   );
-  const pushing = hit.z < last.z;
+
   last.copy(hit);
-  wave.visible = pushing && r.volume > 0 && hit.z > -1.5;
-  load = Math.min(1, r.volume / 2000);
+
+  const load = Math.min(1, r.volume / 2000);
   if (r.volume > 0 && !muted) audio?.play(speed, load, r.slurry > 0);
   if (r.volume <= 0) return;
   strokeTime = performance.now();
@@ -175,23 +184,16 @@ function sweep() {
     }
   }
   dirty = true;
-  const percent = drainedPercent(grid, total);
+  const { percent, spot } = finishCheck(grid, total);
   progress(percent);
-  if (focus && percent >= 95 && percent < 100) {
-    let best = 0,
-      spot = 0;
-    for (let i = 0; i < grid.bound.length; i++) {
-      const dirt = grid.bound[i] + grid.slurry[i];
-      if (dirt > best) {
-        best = dirt;
-        spot = i;
-      }
-    }
-    const lane = ["left", "middle", "right"][
-      Math.floor(((spot % 128) * 3) / 128)
-    ];
-    hint.textContent =
-      "Remaining dirt · Sweep the " + lane + " lane from fringe to drain";
+  target.visible = spot >= 0;
+  if (target.visible) {
+    target.position.set(
+      ((spot % 128) + 0.5) / 64 - 1,
+      0.05,
+      1.5 - (Math.floor(spot / 128) + 0.5) / 64,
+    );
+    if (focus) hint.textContent = "Sweep the marked patch toward the drain";
   }
   if (percent === 100) {
     done = true;
@@ -209,7 +211,6 @@ function release() {
   jx = jy = 0;
   keys.clear();
   audio?.stop();
-  wave.visible = false;
 }
 function change() {
   release();
@@ -344,7 +345,7 @@ canvas.onpointermove = (e) => {
 canvas.onlostpointercapture = (e) => {
   if (e.pointerId === drag) {
     drag = -1;
-    wave.visible = false;
+
     audio?.stop();
   }
 };
@@ -400,14 +401,9 @@ renderer.setAnimationLoop(() => {
     blade.position.copy(hit);
     blade.position.y += drag === -1 ? 0.09 : 0;
     blade.rotation.set(focus ? 1.12 : 0.88, focus ? 0 : yaw, 0, "YXZ");
-    if (wave.visible)
-      updateWave(Math.min(performance.now(), strokeTime + 180) * 0.001, load);
-    wave.rotation.y = focus ? 0 : yaw;
-    wave.position
-      .set(0, 0.024, -0.065)
-      .applyQuaternion(wave.quaternion)
-      .add(hit);
   }
+  if (target.visible)
+    target.scale.setScalar(1 + 0.1 * Math.sin(clock.elapsedTime * 4));
   if (dirty) {
     refresh(grid, overlay);
     dirty = false;

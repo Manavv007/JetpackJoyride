@@ -31,3 +31,7 @@ Production captures using software WebGL in Chromium at 850 × 500 reached job c
 ## 2.1 cleaning feedback
 
 Indigo Runner uses bound soil and loose mud. Returning the blade loosens dirt in place. Only the far edge drains the sample rug. Residual piles render from the simulation even after release. Progress is measured against initial soil mass, with no 95% auto-completion. The earlier three-stroke benchmark is superseded. Three complete overlapping passes on the test path now give 63.4%, 91.9%, 100%. The new regression interrupts and resumes the first lane.
+
+## 2.2 final traces and wet ridge
+
+Supersedes the strict zero-residue completion rule in 2.1. During the final 5% a pulsing ring locates a dense patch. At 99% only scattered traces qualify for cleanup. At 99.9% the last trace clears unconditionally. The moving and resting mud share one continuous surface derived from the simulation. A half pass still gives no drain credit.

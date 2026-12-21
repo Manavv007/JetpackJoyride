@@ -66,3 +66,35 @@ export function drainedPercent(g: Grid, initial: number) {
         Math.min(99.9, Math.floor((1 - left / initial) * 1000 + 1e-5) / 10),
       );
 }
+
+// Finish isolated residue, but preserve a visible cluster even near the end.
+// A 9x9 neighbourhood measures the patch, rather than a single tall texel.
+export function finishCheck(g: Grid, initial: number) {
+  const percent = drainedPercent(g, initial);
+  if (percent < 95 || percent === 100) return { percent, spot: -1 };
+  const { w, h, slurry, bound } = g;
+  let spot = -1,
+    peak = 0;
+  for (let p = 0; p < slurry.length; p++) {
+    const mass = slurry[p] + (bound?.[p] ?? 0);
+    if (!mass) continue;
+    const x = p % w,
+      y = Math.floor(p / w);
+    let score = Math.min(mass, 1);
+    for (let j = Math.max(0, y - 4); j <= Math.min(h - 1, y + 4); j++)
+      for (let i = Math.max(0, x - 4); i <= Math.min(w - 1, x + 4); i++) {
+        const q = j * w + i;
+        score += Math.min(3, slurry[q] + (bound?.[q] ?? 0));
+      }
+    if (score > peak) {
+      spot = p;
+      peak = score;
+    }
+  }
+  if (percent >= 99.9 || (percent >= 99 && peak < 15)) {
+    slurry.fill(0);
+    bound?.fill(0);
+    return { percent: 100, spot: -1 };
+  }
+  return { percent, spot };
+}

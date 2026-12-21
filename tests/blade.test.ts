@@ -114,3 +114,32 @@ test("side edge retains mud and last specks cannot round to completion", () => {
   g.slurry[0] = 0.0001;
   expect(drainedPercent(g, start)).toBe(99.9);
 });
+import { finishCheck } from "../src/sim/contracts";
+test("the screenshot case finishes with an isolated speck at the left border", () => {
+  const g = runner(),
+    initial = remaining(g);
+  g.bound.fill(0);
+  g.slurry.fill(0);
+  g.slurry[128 * 25] = 12;
+  expect(drainedPercent(g, initial)).toBe(99.9);
+  expect(finishCheck(g, initial)).toEqual({ percent: 100, spot: -1 });
+  expect(remaining(g)).toBe(0);
+});
+test("visible ridge near completion stays marked until pushed away", () => {
+  const g = runner(),
+    initial = remaining(g);
+  g.bound.fill(0);
+  g.slurry.fill(0);
+  g.slurry.fill(9, 128 * 84 + 20, 128 * 84 + 34);
+  const { percent, spot } = finishCheck(g, initial);
+  expect(percent).toBeGreaterThan(99);
+  expect(percent).toBeLessThan(100);
+  expect(g.slurry[spot]).toBe(9);
+  stepBlade(
+    g,
+    { ...stroke, x: 27, x0: 27, y0: 80, y: 193, halfWidth: 22 },
+    scratch(g),
+    result(),
+  );
+  expect(finishCheck(g, initial).percent).toBe(100);
+});

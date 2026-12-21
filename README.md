@@ -9,7 +9,7 @@ Use Node.js 24. Run `npm ci` and `npm run dev` from the repository root. Open th
 - Walk with WASD or the touch pad. Drag to turn. Take the highlighted squeegee with E or tap its label.
 - Precision view opens automatically. Drag from just below the near fringe up past the far edge. Release before starting the next pass. Overlap your passes. The percentage tracks mud pushed off the rug. Sweep missed patches toward the drain.
 - F or the lower right button switches between walking and precision. In walk mode hold the blade down and advance with W. Escape pauses. G toggles a grid overlay for debugging.
-- Rub back and forth to loosen embedded dirt. Partial strokes leave ridges that must reach the far drain. The last 5% includes lane guidance. Completion requires all dirt to leave. Clean again resets the session.
+- Rub back and forth to loosen embedded dirt. Partial strokes leave ridges that must reach the far drain. A ring marks remaining patches in the last 5%. Isolated traces clear at 99% and the last 0.1% is automatically rinsed. Clean again resets the session.
 
 ### Check locally
 
