@@ -1,0 +1,72 @@
+import { preview } from "vite";
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const server = await preview({ preview: { host: "127.0.0.1", port: 5199 } });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME,
+  args: ["--enable-unsafe-swiftshader"],
+});
+try {
+  for (const hasTouch of [false, true]) {
+    const page = await browser.newPage({
+      viewport: { width: 850, height: 500 },
+      hasTouch,
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e));
+    await page.goto(server.resolvedUrls.local[0]);
+    await page.waitForFunction(
+      () => document.querySelector("#pick").style.left,
+    );
+    if (hasTouch) await page.tap("#pick");
+    else await page.keyboard.press("e");
+    await page.waitForSelector("#mode");
+    assert(await page.isHidden("#pick"));
+    await page.click("#pause");
+    await page.click("#again");
+    const client = await page.context().newCDPSession(page);
+    for (const col of [-1, 0, 1]) {
+      const start = 425 + col * 94,
+        end = 425 + col * 67;
+      if (hasTouch)
+        await client.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x: start, y: 448 }],
+        });
+      else {
+        await page.mouse.move(start, 448);
+        await page.mouse.down();
+      }
+      for (let i = 1; i <= 6; i++) {
+        const x = start + ((end - start) * i) / 6,
+          y = 448 - i * 60;
+        if (hasTouch)
+          await client.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [{ x, y }],
+          });
+        else await page.mouse.move(x, y);
+      }
+      if (hasTouch)
+        await client.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+      else await page.mouse.up();
+      console.log(
+        hasTouch ? "touch" : "mouse",
+        await page.textContent("#percent"),
+      );
+      if (col === 0) await page.screenshot({ path: "mid.png" });
+    }
+    assert.equal(await page.textContent("#percent"), "100%");
+    await page.click("#again");
+    assert.equal(await page.textContent("#percent"), "0%");
+    await page.waitForSelector("#pick");
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  server.httpServer.close();
+}

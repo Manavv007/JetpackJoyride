@@ -2,18 +2,18 @@
 
 [Design and roadmap](CARPET_PLAN.md) · [External work order](ANTIGRAVITY.md)
 
-Planning complete. No playable build yet. Main is the integration branch. Use short-lived feature branches and one reviewable PR per milestone. Preserve unrelated repository contents.
+Phases 0 and 1 implemented together on studio/first-stroke for review.
 
-| Work | Owner | State | Next evidence |
+| Work | Owner | State | Evidence |
 |---|---|---|---|
-| Phase 0 foundation | Codex | NEXT | Install, checks, grey room, fixture and frozen transport interface |
-| AG-01 blade transport | Unassigned | WAITING | Phase 0 merge and explicit assignment |
-| Phase 1 first stroke | Codex | WAITING | Browser recording of pickup through restart |
-| Phases 2–7 | Codex | PLANNED | See roadmap gates |
+| Phase 0 foundation | Codex | REVIEW | Vite, Three.js, strict types, formatting, tests, workflow definition, G overlay and grid contract |
+| AG-01 | Codex | PROTOTYPE | Integrated locally. No external assignment. Advanced lateral overflow and dedicated performance benchmark remain open |
+| Phase 1 | Codex | REVIEW | Walk and drag, pickup, stance toggle, swept blade, drain, progress, pause and restart |
+| Phase 2 | Codex | NEXT | Production materials, hand rigs, wet shading, foam, calibrated audio and device profiles |
 
-## Dispatch rule
+Local checks passed on 21 Dec 2026. Clean npm ci from cache, typecheck, formatting, 11 Vitest cases and Vite build. Chromium software rendering at 850 × 500 on the production build passed mouse and emulated touch pickup, pause, resume, three passes (32%, 67%, 100%) and restart (0%). Hardware FPS, real phones, Safari, Edge, portal and hosted CI remain unverified.
 
-After foundation merges, record the merged base SHA here and assign AG-01 to exactly one implementer. If Antigravity is connected, mark READY and give it ANTIGRAVITY.md. Otherwise Codex implements the same contract and tests. Never run competing implementations. Codex can build interaction and rendering against synthetic fixtures while transport is in progress.
+The blade updates on input and walking frames with spatial subdivision. Fixed tick scheduling and richer liquid physics remain future work. Precision uses an elevated camera. Hands and workshop are geometric placeholders. One sample job, no currency or persistence. No concurrent external implementation should be started.
 
 ## Update with every milestone
 
@@ -21,4 +21,4 @@ Record date, branch, SHA or PR, owner, state, commands and results, measured dev
 
 ## Current assumptions
 
-Working title, first-person controls, optional precision stance, job counts, economy and performance targets are provisional. Realistic hands-only view, walkable studio, highlighted equipment and no toolbar are core design decisions. All devices remain untested. No release or monetisation has been initiated.
+Working title, first-person controls, optional precision stance, job counts, economy and performance targets are provisional. Realistic hands-only view, walkable studio, highlighted equipment and no toolbar are core design decisions. Physical devices remain untested. No release or monetisation has been initiated.

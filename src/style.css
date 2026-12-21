@@ -1,0 +1,169 @@
+* {
+  box-sizing: border-box;
+  touch-action: none;
+  user-select: none;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  color: white;
+  font: 600 15px system-ui;
+  background: #173038;
+}
+canvas {
+  display: block;
+}
+header,
+nav,
+button,
+footer,
+#stick {
+  position: fixed;
+}
+header,
+footer,
+button,
+#stick,
+dialog {
+  color: white;
+  background: #11282eef;
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px #14252f22;
+}
+header {
+  left: 3%;
+  top: 4%;
+  padding: 14px 18px;
+  width: 220px;
+  pointer-events: none;
+}
+strong {
+  letter-spacing: 3px;
+  font-size: 18px;
+}
+span,
+b {
+  color: #ffbf58;
+}
+small {
+  display: block;
+  letter-spacing: 2px;
+  font-size: 10px;
+  margin-top: 6px;
+}
+b {
+  position: absolute;
+  right: 15px;
+  top: 15px;
+}
+header div {
+  background: #ffffff27;
+  margin-top: 10px;
+  border-radius: 4px;
+}
+i {
+  display: block;
+  height: 5px;
+  width: 0;
+  background: #ffbf58;
+  border-radius: 4px;
+}
+nav {
+  right: 3%;
+  top: 4%;
+  display: flex;
+  gap: 8px;
+}
+button {
+  padding: 13px 18px;
+  cursor: pointer;
+  font: inherit;
+}
+nav button,
+dialog button {
+  position: static;
+}
+button:hover {
+  filter: brightness(1.14);
+}
+footer {
+  bottom: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 19px;
+  text-align: center;
+  pointer-events: none;
+  width: max-content;
+  max-width: 75%;
+}
+#pick,
+#again {
+  background: #ffbf58;
+  color: #14252e;
+  border: 2px solid #ffdf99;
+}
+#pick {
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+#pick:before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  top: -28px;
+  left: 48%;
+  border-radius: 50%;
+  background: #ffc25f;
+  box-shadow: 0 0 0 6px #ffb32e55;
+}
+#mode {
+  right: 3%;
+  bottom: 4%;
+}
+#stick {
+  bottom: 9%;
+  left: 5%;
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  text-align: center;
+  line-height: 90px;
+  font-size: 32px;
+  background: #11282e77;
+}
+dialog {
+  padding: 36px;
+  text-align: center;
+}
+dialog::backdrop {
+  background: #10202666;
+}
+@media (max-height: 540px), (max-width: 650px) {
+  body {
+    font-size: 12px;
+  }
+  header {
+    transform: scale(0.74);
+    transform-origin: top left;
+  }
+  button {
+    padding: 10px;
+  }
+  footer {
+    max-width: 55%;
+    padding: 7px;
+  }
+  #stick {
+    left: 2%;
+    width: 75px;
+    height: 75px;
+    line-height: 70px;
+  }
+}
+body:has(#mode:not([hidden])) footer {
+  bottom: 1%;
+  padding: 5px 12px;
+  font-size: 12px;
+}
