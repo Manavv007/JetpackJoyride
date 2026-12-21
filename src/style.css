@@ -107,13 +107,14 @@ footer {
   transform: translate(-50%, -50%);
   white-space: nowrap;
 }
-#pick:before {
+#tool-marker {
+  pointer-events: none;
+  transform: translate(-50%, -50%);
   content: "";
   position: absolute;
   width: 12px;
   height: 12px;
-  top: -28px;
-  left: 48%;
+
   border-radius: 50%;
   background: #ffc25f;
   box-shadow: 0 0 0 6px #ffb32e55;

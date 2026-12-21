@@ -1,7 +1,26 @@
+import { ridge } from "./ridge";
 import * as T from "three";
 import "./style.css";
-import { scene, camera, blade, stand, glow, box, refresh } from "./world";
-import { fixture, result, scratch } from "./sim/contracts";
+
+import { washAudio } from "./sound";
+import {
+  scene,
+  camera,
+  blade,
+  hand,
+  reflections,
+  stand,
+  glow,
+  box,
+  refresh,
+} from "./world";
+import {
+  runner,
+  remaining,
+  finishCheck,
+  result,
+  scratch,
+} from "./sim/contracts";
 import { stepBlade } from "./sim/blade";
 const el = (id: string) => document.getElementById(id)!;
 const pick = el("pick"),
@@ -9,20 +28,26 @@ const pick = el("pick"),
   stick = el("stick"),
   dialog = document.querySelector("dialog")!,
   hint = document.querySelector("footer")!;
+let lite = new URLSearchParams(location.search).get("quality") === "lite";
 const renderer = new T.WebGLRenderer({ antialias: true });
 const canvas = renderer.domElement;
 document.body.prepend(canvas);
-renderer.shadowMap.enabled = true;
+const marker = document.createElement("div");
+marker.id = "tool-marker";
+marker.hidden = true;
+document.body.append(marker);
+renderer.shadowMap.enabled = !lite;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
+reflections(renderer);
 const start = new T.Vector3(0, 1.58, 3.36),
   dock = blade.position.clone(),
   player = start.clone();
 let yaw = 0,
-  pitch = 0.44,
+  pitch = 0.36,
   held = false,
   focus = false,
   done = false,
-  grid = fixture(),
+  grid = runner(),
   overlay = false,
   muted = false;
 const tmp = scratch(grid),
@@ -36,56 +61,41 @@ let drag = -1,
   py = 0,
   dirty = true;
 const clamp = T.MathUtils.clamp;
-let audio: AudioContext | undefined, gain: GainNode | undefined;
+let audio: ReturnType<typeof washAudio> | undefined;
 function unlock() {
-  if (!audio) {
-    audio = new AudioContext();
-    gain = audio.createGain();
-    gain.gain.value = 0;
-    gain.connect(audio.destination);
-    const buf = audio.createBuffer(1, 24000, 24000);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() - 0.5;
-    const src = audio.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    const filter = audio.createBiquadFilter();
-    filter.frequency.value = 950;
-    src.connect(filter).connect(gain);
-    src.start();
+  if (window.AudioContext) {
+    audio ??= washAudio();
+    audio.resume();
   }
-  void audio.resume();
-}
-function sound(v: number) {
-  if (audio && gain)
-    gain.gain.setTargetAtTime(muted ? 0 : v, audio.currentTime, 0.035);
 }
 el("audio").onclick = () => {
   muted = !muted;
-  sound(0);
+  audio?.stop();
   el("audio").textContent = muted ? "Sound off" : "Sound on";
 };
-const hand = new T.Group();
-scene.add(hand);
-box(0, 0, 0, 0.095, 0.14, 0.12, 0x163e45, hand);
-for (let i = 0; i < 4; i++)
-  box(
-    -0.04,
-    0.045 - i * 0.03,
-    0,
-    0.056,
-    0.028,
-    0.108,
-    0x255761,
-    hand,
-    true,
-  ).rotation.x = Math.PI / 2;
-box(0.065, -0.07, 0.04, 0.13, 0.18, 0.13, 0xc48e43, hand, true).rotation.z =
-  0.6;
-const wave = box(0, 0, 0, 0.66, 0.085, 0.075, 0x80502b);
-wave.visible = hand.visible = false;
+scene.add(ridge);
+hand.visible = false;
+const target = new T.Mesh(
+  new T.RingGeometry(0.107, 0.126, 48),
+  new T.MeshBasicMaterial({
+    color: 0xffce64,
+    depthTest: false,
+    transparent: true,
+  }),
+);
+target.rotation.x = -Math.PI / 2;
+target.renderOrder = 5;
+target.visible = false;
+scene.add(target);
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(
+    Math.min(
+      devicePixelRatio,
+      lite ? 0.72 : 1.5,
+      Math.sqrt((lite ? 480000 : 2073600) / (innerWidth * innerHeight)),
+    ),
+  );
+  el("quality").textContent = lite ? "Quality · Lite" : "Quality · High";
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.fov = focus
@@ -93,6 +103,15 @@ function resize() {
     : 65;
   camera.updateProjectionMatrix();
 }
+el("quality").onclick = () => {
+  lite = !lite;
+  renderer.shadowMap.enabled = !lite;
+  scene.traverse((o) => {
+    if (o instanceof T.Mesh) o.material.needsUpdate = true;
+  });
+  resize();
+  dirty = true;
+};
 window.onresize = resize;
 resize();
 function view() {
@@ -115,22 +134,22 @@ function tip(x: number, y: number) {
     camera,
   );
   if (!ray.ray.intersectPlane(plane, hit)) return false;
-  if (focus) {
-    hit.x = clamp(hit.x, -1, 1);
-    hit.z = clamp(hit.z, -1.57, 1.57);
-  } else if (hit.distanceTo(player) > 3) return false;
+  if (!focus) return false;
+  hit.x = clamp(hit.x, -1, 1);
+  hit.z = clamp(hit.z, -1.57, 1.57);
+
   return true;
 }
-let discharged = 0,
-  strokeTime = -1;
+let strokeTime = -1;
 const runoff = Array.from({ length: 28 }, () => {
   const m = box(0, 0.026, 0, 0.035, 0.012, 0.085, 0x835b39, scene, true);
   m.visible = false;
   return m;
 });
 let drop = 0;
-const total = grid.slurry.reduce((a, b) => a + b, 0);
+const total = remaining(grid);
 function sweep() {
+  if (!focus || !held || done || dialog.open) return;
   stepBlade(
     grid,
     {
@@ -138,8 +157,8 @@ function sweep() {
       y0: (1.5 - last.z) * 64,
       x: (hit.x + 1) * 64,
       y: (1.5 - hit.z) * 64,
-      nx: focus ? 0 : -Math.sin(yaw),
-      ny: focus ? 1 : Math.cos(yaw),
+      nx: 0,
+      ny: 1,
       halfWidth: 22,
       dt: 1 / 30,
       contact: true,
@@ -147,12 +166,20 @@ function sweep() {
     tmp,
     r,
   );
+  const speed = Math.min(
+    1,
+    (last.distanceTo(hit) * 1000) /
+      Math.max(5, performance.now() - strokeTime) /
+      2,
+  );
+
   last.copy(hit);
-  wave.visible = r.volume > 0;
-  sound(wave.visible ? 0.32 : 0);
-  if (!wave.visible) return;
+
+  const load = Math.min(1, r.volume / 2000);
+  if (r.volume > 0 && !muted) audio?.play(speed, load, r.slurry > 0);
+  if (r.volume <= 0) return;
   strokeTime = performance.now();
-  wave.scale.y = 0.04 + Math.min(0.09, r.volume * 0.00006);
+
   if (r.slurry > 0 && hit.z < -1.45) {
     for (let i = 0; i < 12; i++) {
       const m = runoff[drop++ % runoff.length];
@@ -162,12 +189,19 @@ function sweep() {
     }
   }
   dirty = true;
-  discharged += r.slurry;
-  const fraction = discharged / total;
-  progress(fraction >= 0.95 ? 100 : Math.floor(fraction * 100));
-  if (fraction >= 0.95) {
+  const { percent, spot } = finishCheck(grid, total);
+  progress(percent);
+  target.visible = spot >= 0;
+  if (target.visible) {
+    target.position.set(
+      ((spot % 128) + 0.5) / 64 - 1,
+      0.05,
+      1.5 - (Math.floor(spot / 128) + 0.5) / 64,
+    );
+    if (focus) hint.textContent = "Sweep the marked patch toward the drain";
+  }
+  if (percent === 100) {
     done = true;
-    grid.slurry.fill(0);
     release();
     blade.visible = hand.visible = false;
     popup();
@@ -177,28 +211,46 @@ function progress(n: number) {
   el("percent").textContent = n + "%";
   document.querySelector("i")!.style.width = n + "%";
 }
+let lookOrigin = false;
 function release() {
+  lookOrigin = false;
+  last.y = -1;
+  for (const id of [drag, joy]) {
+    if (id < 0) continue;
+    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+    if (stick.hasPointerCapture(id)) stick.releasePointerCapture(id);
+  }
   drag = joy = -1;
   jx = jy = 0;
   keys.clear();
-  sound(0);
-  wave.visible = false;
+  audio?.stop();
 }
 function change() {
   release();
   resize();
   view();
   stand.visible = !held;
+  blade.visible = !held || focus;
+  hand.visible = held && focus;
+  if (held) marker.hidden = true;
+  if (focus) {
+    px = innerWidth * 0.5;
+    py = innerHeight * 0.81;
+  }
   mode.hidden = !held;
   mode.textContent = focus ? "F · Walk" : "F · Focus";
   stick.hidden = focus || !navigator.maxTouchPoints;
   hint.textContent = focus
-    ? "Drag from the near fringe up to the drain"
+    ? target.visible
+      ? "Sweep the marked patch toward the drain"
+      : "Rub back and forth · Push mud into the drain"
     : held
-      ? "Hold to push · F for precision view"
+      ? navigator.maxTouchPoints
+        ? "Drag to look · Tap Focus to clean"
+        : "Move mouse to look · F to clean"
       : navigator.maxTouchPoints
         ? "Move with pad · Drag to look"
-        : "WASD to walk · Drag to look";
+        : "WASD to walk · Move mouse to look";
 }
 function take() {
   if (!held && !pick.hidden && player.distanceTo(dock) < 3.25 && !dialog.open) {
@@ -230,13 +282,13 @@ el("pause").onclick = popup;
 el("again").onclick = () => {
   dialog.close();
   if (done) {
-    grid = fixture();
+    grid = runner();
     for (const m of runoff) m.visible = false;
     dirty = true;
     held = focus = done = false;
     player.copy(start);
-    pitch = 0.44;
-    yaw = discharged = 0;
+    pitch = 0.36;
+    yaw = 0;
     blade.visible = glow.visible = true;
     hand.visible = false;
     blade.position.copy(dock);
@@ -254,7 +306,7 @@ window.onblur = () => {
 };
 window.onkeydown = (e) => {
   if (dialog.open || e.repeat) return;
-  keys.add(e.code);
+  if (!focus) keys.add(e.code);
   if (e.code === "KeyE") take();
   if (e.code === "KeyF" && held) mode.click();
   if (e.code === "Escape") popup();
@@ -280,25 +332,53 @@ stick.onlostpointercapture = () => {
   jx = jy = 0;
 };
 canvas.onpointerdown = (e) => {
-  if (drag !== -1 || dialog.open) return;
+  if (
+    drag !== -1 ||
+    dialog.open ||
+    e.button !== 0 ||
+    (!focus && e.pointerType === "mouse")
+  )
+    return;
   drag = e.pointerId;
   canvas.setPointerCapture(drag);
   px = e.clientX;
   py = e.clientY;
-  if (held && tip(px, py)) last.copy(hit);
-  else last.y = -1;
+  if (focus && held && tip(px, py)) {
+    last.copy(hit);
+    // Allow starting a little ahead of a ridge, without swiping the rug twice.
+    if (focus) {
+      const row = Math.min(191, Math.floor((1.5 - hit.z) * 64));
+      const col = Math.round((hit.x + 1) * 64);
+      for (let y = row; y >= Math.max(0, row - 5); y--) {
+        for (let x = Math.max(0, col - 22); x < Math.min(128, col + 22); x++) {
+          if (grid.slurry[y * 128 + x] > 1) last.z = 1.5 - y / 64;
+        }
+      }
+    }
+  } else last.y = -1;
+};
+canvas.onpointerenter = canvas.onpointerleave = () => {
+  lookOrigin = false;
 };
 canvas.onpointermove = (e) => {
-  if (drag === e.pointerId) {
-    if (!focus) {
-      yaw -= (e.clientX - px) * 0.005;
-      pitch = clamp(pitch + (e.clientY - py) * 0.005, -0.85, 1.48);
+  if (dialog.open || done) return;
+  if (!focus) {
+    const mouse = e.pointerType === "mouse";
+    if (!mouse && drag !== e.pointerId) return;
+    if (!mouse || lookOrigin) {
+      yaw -= (e.clientX - px) * 0.004;
+      pitch = clamp(pitch + (e.clientY - py) * 0.004, -0.85, 1.48);
       view();
     }
-    if (held && tip(e.clientX, e.clientY)) {
-      if (last.y > 0) sweep();
-      else last.copy(hit);
-    } else last.y = -1;
+    lookOrigin = mouse;
+  } else {
+    if (drag !== -1 && drag !== e.pointerId) return;
+    if (drag === e.pointerId && held) {
+      if (tip(e.clientX, e.clientY)) {
+        if (last.y > 0) sweep();
+        else last.copy(hit);
+      } else last.y = -1;
+    }
   }
   px = e.clientX;
   py = e.clientY;
@@ -306,8 +386,8 @@ canvas.onpointermove = (e) => {
 canvas.onlostpointercapture = (e) => {
   if (e.pointerId === drag) {
     drag = -1;
-    wave.visible = false;
-    sound(0);
+
+    audio?.stop();
   }
 };
 const clock = new T.Clock();
@@ -315,16 +395,12 @@ change();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta());
   if (dialog.open && !dirty) return;
-  if (performance.now() - strokeTime > 120 && wave.visible) {
-    sound(0);
-    wave.visible = false;
-  }
   for (const m of runoff)
     if (m.visible) {
       m.position.z -= dt * m.userData.speed;
       m.visible = m.position.z > -1.75;
     }
-  if (!focus) {
+  if (!focus && !dialog.open) {
     const x = Number(keys.has("KeyD")) - Number(keys.has("KeyA")) + jx,
       z = Number(keys.has("KeyS")) - Number(keys.has("KeyW")) + jy;
     const speed = (dt * 2.2) / Math.max(1, Math.hypot(x, z));
@@ -345,35 +421,22 @@ renderer.setAnimationLoop(() => {
     p.y = 1.06;
     p.project(camera);
     const can = player.distanceTo(dock) < 3.25;
-    pick.hidden = p.z > 1 || Math.abs(p.x) > 1.7 || Math.abs(p.y) > 1;
-    pick.style.left =
-      clamp(((p.x + 1) * innerWidth) / 2, 87, innerWidth - 87) + "px";
-    pick.style.top =
-      clamp(((1 - p.y) * innerHeight) / 2, 95, innerHeight - 75) + "px";
+    marker.hidden = p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1;
+    marker.style.left = ((p.x + 1) * innerWidth) / 2 + "px";
+    marker.style.top = ((1 - p.y) * innerHeight) / 2 + "px";
+    // Keep the pickup button reachable while mouse movement turns the view.
+    pick.hidden = !can && marker.hidden;
+    pick.style.left = "50%";
+    pick.style.top = "73%";
     pick.textContent = can ? "E  ·  Take squeegee" : "Move closer";
     glow.intensity = 2 + Math.sin(clock.elapsedTime * 3);
-  } else if (!done) {
-    if (!tip(px, py)) {
-      hit.set(0, -0.65, -1.1).applyMatrix4(camera.matrixWorld);
-      last.y = -1;
-    } else if (
-      drag !== -1 &&
-      !focus &&
-      last.y > 0 &&
-      last.distanceTo(hit) > 0.001
-    )
-      sweep();
+  } else if (focus && !done && tip(px, py)) {
     blade.position.copy(hit);
     blade.position.y += drag === -1 ? 0.09 : 0;
-    blade.rotation.set(focus ? 1.12 : 0.88, focus ? 0 : yaw, 0, "YXZ");
-    hand.position
-      .set(0.035, 1.12, 0)
-      .applyQuaternion(blade.quaternion)
-      .add(blade.position);
-    hand.quaternion.copy(blade.quaternion);
-    wave.rotation.y = focus ? 0 : yaw;
-    wave.position.set(0, 0.04, -0.07).applyQuaternion(wave.quaternion).add(hit);
+    blade.rotation.set(1.12, 0, 0, "YXZ");
   }
+  if (target.visible)
+    target.scale.setScalar(1 + 0.1 * Math.sin(clock.elapsedTime * 4));
   if (dirty) {
     refresh(grid, overlay);
     dirty = false;
