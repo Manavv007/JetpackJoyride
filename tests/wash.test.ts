@@ -50,8 +50,16 @@ test("stage order, dirt balance and moisture", () => {
         tmp,
         result(),
       );
+  const wiped = [
+    g.foam.slice(),
+    g.water.slice(),
+    g.bound.slice(),
+    g.slurry.slice(),
+  ];
   expect(advance(g)).toBe(true);
   expect(g.stage).toBe(4);
+  expect([g.foam, g.water, g.bound, g.slurry]).toEqual(wiped);
+  expect(g.foam.every((x) => x < 0.16)).toBe(true);
   cover(g);
   expect(g.foam[500]).toBe(0);
   expect(g.water[500]).toBe(1);
@@ -117,3 +125,33 @@ test.each([0, 1, 2, 4, 5, 6, 7, 8])(
     expect(measure(g)).toEqual({ percent: 100, spot: -1 });
   },
 );
+
+test.each([false, true])(
+  "pattern reveal survives every handoff, heavy=%s",
+  async (heavy) => {
+    const { visibleSoil } = await import("../src/surface");
+    const g = fresh(heavy);
+    const samples = [0, 501, 12000, 24575];
+    const read = () => samples.map((i) => visibleSoil(g, i));
+    while (g.stage !== 3) {
+      const before = read();
+      cover(g);
+      const after = read();
+      after.forEach((x, i) => expect(x).toBeLessThan(before[i]));
+      expect(advance(g)).toBe(true);
+      expect(read()).toEqual(after);
+    }
+  },
+);
+test("old rinse saves keep washed cells and lose the artificial foam", () => {
+  const g = fresh();
+  g.stage = 4;
+  g.foam.fill(0.22);
+  g.water.fill(0.16);
+  apply(g, 0, 0, 10, 10);
+  const saved = decode(encode(g));
+  expect(saved.water[0]).toBe(1);
+  expect(saved.foam[0]).toBe(0);
+  expect(saved.water[24000]).toBe(0);
+  expect(saved.foam[24000]).toBeCloseTo(0.09);
+});

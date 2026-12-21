@@ -107,10 +107,6 @@ export function measure(g: Job) {
 }
 export function advance(g: Job) {
   if (measure(g).percent !== 100 || g.stage === 6) return false;
-  if (g.stage === 3) {
-    g.water.fill(0.16);
-    g.foam.fill(0.22);
-  }
   if (g.stage === 8) g.total = remaining(g);
   g.stage = g.stage === 8 ? 0 : g.stage + 1;
   g.coverage.fill(0);
@@ -158,5 +154,17 @@ export function decode(raw: string) {
     )
       throw Error("Invalid surface");
   });
+  // Older saves added a uniform layer of foam at the rinse handoff.
+  if (s === 4)
+    for (let i = 0; i < g.foam.length; i++) {
+      if (
+        !g.coverage[i] &&
+        g.foam[i] === Math.fround(0.22) &&
+        g.water[i] === Math.fround(0.16)
+      ) {
+        g.foam[i] = 0.09;
+        g.water[i] = 0;
+      }
+    }
   return g;
 }

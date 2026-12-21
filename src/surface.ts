@@ -7,12 +7,36 @@ const pixels = new Uint8Array(128 * 192 * 4);
 const field = new T.DataTexture(pixels, 128, 192);
 field.magFilter = field.minFilter = T.LinearFilter;
 const guide = { value: false };
+// Loosening dirt exposes fibres without deleting the mass the blade must push.
+// Each pass starts at the previous pass's endpoint. Dense piles stay opaque.
+export function visibleSoil(g: Grid, i: number) {
+  const treated = g.coverage[i];
+  const mass = g.slurry[i] + g.bound[i];
+  const dry = g.heavy ? 0.72 : 1;
+  let density = 0.24;
+  switch (g.stage) {
+    case 7:
+      density = treated ? 0.59 : 1;
+      break;
+    case 8:
+      density = treated ? dry : 0.59;
+      break;
+    case 0:
+      density = treated ? 0.54 : dry;
+      break;
+    case 1:
+      density = treated ? 0.38 : 0.54;
+      break;
+  }
+  if (g.stage === 2 && !treated) density = 0.38;
+  return mass * density + Math.max(0, g.slurry[i] - 1);
+}
 export function refresh(g: Grid, overlay: boolean) {
   guide.value = overlay;
   rebuildRidge(g);
   for (let i = 0; i < g.slurry.length; i++) {
     const s = g.slurry[i];
-    pixels[i * 4] = Math.min(255, Math.round((s + (g.bound?.[i] ?? 0)) * 250));
+    pixels[i * 4] = Math.min(255, Math.round(visibleSoil(g, i) * 250));
     pixels[i * 4 + 1] = Math.min(255, Math.round(g.water[i] * 210));
     pixels[i * 4 + 2] = Math.min(255, Math.max(0, (s - 1) * 24));
     pixels[i * 4 + 3] = Math.round(g.foam[i] * 255);
@@ -92,11 +116,10 @@ float suds=state.a;
 float bubbles=smoothstep(.25,.83,n.r+.13*n.b);
 vec3 soap=mix(vec3(.37,.19,.074),vec3(.96,.97,.94),smoothstep(.69,.94,suds));
 if(suds<.4)soap=vec3(.86,.9,.92);
-diffuseColor.rgb=mix(diffuseColor.rgb,soap*(.52+.48*bubbles),smoothstep(.02,.4,suds)*.88);
+diffuseColor.rgb=mix(diffuseColor.rgb,soap*(.52+.48*bubbles),suds*(.12+.21*bubbles)+.045*smoothstep(.01,.08,suds)*(1.-suds));
 wet=clamp(state.g*1.19,0.,1.);
-diffuseColor.rgb*=1.-wet*.45;
-if(state.g>.04&&state.g<.42&&suds<.02)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.015,.08,.128),.27);
-if(suds>.02)diffuseColor.rgb+=vec3(.12*bubbles);
+diffuseColor.rgb*=1.-wet*.34;
+
 
 relief=mix(n.b*.0014,n.r*.022+n.b*.0014+ridges*.017,mud)+suds*.019*n.r;
 if(guide && min(fract(st.x*8.),fract(st.y*12.))<.025)diffuseColor.rgb=vec3(1.);

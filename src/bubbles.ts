@@ -77,7 +77,7 @@ export function rebuildBubbles(g: Job) {
       z = 1.5 - v * 3;
     const clump =
       0.65 + 0.19 * Math.sin(18 * x + 4 * z) + 0.15 * Math.sin(16 * z - 8 * x);
-    const size = (0.017 + 0.106 * seed ** 4) * clump * (acid ? 1.52 : 1.04);
+    const size = (0.017 + 0.106 * seed ** 4) * clump * (acid ? 1.52 : 0.76);
     bubbles.setMatrixAt(
       n,
       matrix.makeTranslation(x, 0.062 + clump * (acid ? 0.11 : 0.043), z),
