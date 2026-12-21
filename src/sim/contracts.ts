@@ -2,6 +2,7 @@ export type Grid = {
   w: number;
   h: number;
   active: Uint8Array;
+  bound?: Float32Array;
   water: Float32Array;
   slurry: Float32Array;
 };
@@ -42,3 +43,26 @@ export const result = () => ({
 });
 export type Result = ReturnType<typeof result>;
 export const scratch = (g: Grid) => new Int32Array(g.w * g.h);
+
+// The runner starts with loose surface mud over two layers of embedded soil.
+export function runner(w = 128, h = 192) {
+  const g = fixture(w, h);
+  const bound = g.slurry.map((m) => m * 0.68);
+  for (let i = 0; i < bound.length; i++) g.slurry[i] -= bound[i];
+  return { ...g, bound };
+}
+export function remaining(g: Grid) {
+  let mass = 0;
+  for (let i = 0; i < g.slurry.length; i++)
+    mass += g.slurry[i] + (g.bound?.[i] ?? 0);
+  return mass;
+}
+export function drainedPercent(g: Grid, initial: number) {
+  const left = remaining(g);
+  return left === 0
+    ? 100
+    : Math.max(
+        0,
+        Math.min(99.9, Math.floor((1 - left / initial) * 1000 + 1e-5) / 10),
+      );
+}

@@ -27,3 +27,7 @@ Working title, first-person controls, optional precision stance, job counts, eco
 ## Phase 2 observations · 21 December 2026
 
 Production captures using software WebGL in Chromium at 850 × 500 reached job completion in both quality modes. Recorded animation frame intervals during capture were 116.6 ms median and 166.6 ms p95 on High and 66.6 ms median and 116.6 ms p95 on Lite. Capture overhead and software rendering make these unsuitable as physical GPU benchmarks. The 30 fps target remains unverified on real devices. Check a physical integrated GPU and phone before accepting the performance gate. The demo still covers one tool. Detergent, power washing, rotary brush and extraction remain Phase 3.
+
+## 2.1 cleaning feedback
+
+Indigo Runner uses bound soil and loose mud. Returning the blade loosens dirt in place. Only the far edge drains the sample rug. Residual piles render from the simulation even after release. Progress is measured against initial soil mass, with no 95% auto-completion. The earlier three-stroke benchmark is superseded. Three complete overlapping passes on the test path now give 63.4%, 91.9%, 100%. The new regression interrupts and resumes the first lane.

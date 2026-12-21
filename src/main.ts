@@ -1,3 +1,4 @@
+import { piles } from "./surface";
 import * as T from "three";
 import "./style.css";
 import { crest } from "./equipment";
@@ -13,7 +14,13 @@ import {
   box,
   refresh,
 } from "./world";
-import { fixture, result, scratch } from "./sim/contracts";
+import {
+  runner,
+  remaining,
+  drainedPercent,
+  result,
+  scratch,
+} from "./sim/contracts";
 import { stepBlade } from "./sim/blade";
 const el = (id: string) => document.getElementById(id)!;
 const pick = el("pick"),
@@ -36,7 +43,7 @@ let yaw = 0,
   held = false,
   focus = false,
   done = false,
-  grid = fixture(),
+  grid = runner(),
   overlay = false,
   muted = false;
 const tmp = scratch(grid),
@@ -64,6 +71,7 @@ el("audio").onclick = () => {
 };
 const { group: wave, update: updateWave } = crest();
 scene.add(wave);
+scene.add(piles);
 let load = 0;
 wave.visible = hand.visible = false;
 function resize() {
@@ -119,15 +127,14 @@ function tip(x: number, y: number) {
   } else if (hit.distanceTo(player) > 3) return false;
   return true;
 }
-let discharged = 0,
-  strokeTime = -1;
+let strokeTime = -1;
 const runoff = Array.from({ length: 28 }, () => {
   const m = box(0, 0.026, 0, 0.035, 0.012, 0.085, 0x835b39, scene, true);
   m.visible = false;
   return m;
 });
 let drop = 0;
-const total = grid.slurry.reduce((a, b) => a + b, 0);
+const total = remaining(grid);
 function sweep() {
   stepBlade(
     grid,
@@ -151,8 +158,9 @@ function sweep() {
       Math.max(5, performance.now() - strokeTime) /
       2,
   );
+  const pushing = hit.z < last.z;
   last.copy(hit);
-  wave.visible = r.volume > 0 && hit.z > -1.5;
+  wave.visible = pushing && r.volume > 0 && hit.z > -1.5;
   load = Math.min(1, r.volume / 2000);
   if (r.volume > 0 && !muted) audio?.play(speed, load, r.slurry > 0);
   if (r.volume <= 0) return;
@@ -167,12 +175,26 @@ function sweep() {
     }
   }
   dirty = true;
-  discharged += r.slurry;
-  const fraction = discharged / total;
-  progress(fraction >= 0.95 ? 100 : Math.floor(fraction * 100));
-  if (fraction >= 0.95) {
+  const percent = drainedPercent(grid, total);
+  progress(percent);
+  if (focus && percent >= 95 && percent < 100) {
+    let best = 0,
+      spot = 0;
+    for (let i = 0; i < grid.bound.length; i++) {
+      const dirt = grid.bound[i] + grid.slurry[i];
+      if (dirt > best) {
+        best = dirt;
+        spot = i;
+      }
+    }
+    const lane = ["left", "middle", "right"][
+      Math.floor(((spot % 128) * 3) / 128)
+    ];
+    hint.textContent =
+      "Remaining dirt · Sweep the " + lane + " lane from fringe to drain";
+  }
+  if (percent === 100) {
     done = true;
-    grid.slurry.fill(0);
     release();
     blade.visible = hand.visible = false;
     popup();
@@ -198,7 +220,7 @@ function change() {
   mode.textContent = focus ? "F · Walk" : "F · Focus";
   stick.hidden = focus || !navigator.maxTouchPoints;
   hint.textContent = focus
-    ? "Drag from the near fringe up to the drain"
+    ? "Rub back and forth · Push mud into the drain"
     : held
       ? "Hold to push · F for precision view"
       : navigator.maxTouchPoints
@@ -235,13 +257,13 @@ el("pause").onclick = popup;
 el("again").onclick = () => {
   dialog.close();
   if (done) {
-    grid = fixture();
+    grid = runner();
     for (const m of runoff) m.visible = false;
     dirty = true;
     held = focus = done = false;
     player.copy(start);
     pitch = 0.36;
-    yaw = discharged = 0;
+    yaw = 0;
     blade.visible = glow.visible = true;
     hand.visible = false;
     blade.position.copy(dock);
@@ -290,8 +312,19 @@ canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(drag);
   px = e.clientX;
   py = e.clientY;
-  if (held && tip(px, py)) last.copy(hit);
-  else last.y = -1;
+  if (held && tip(px, py)) {
+    last.copy(hit);
+    // Allow starting a little ahead of a ridge, without swiping the rug twice.
+    if (focus) {
+      const row = Math.min(191, Math.floor((1.5 - hit.z) * 64));
+      const col = Math.round((hit.x + 1) * 64);
+      for (let y = row; y >= Math.max(0, row - 5); y--) {
+        for (let x = Math.max(0, col - 22); x < Math.min(128, col + 22); x++) {
+          if (grid.slurry[y * 128 + x] > 1) last.z = 1.5 - y / 64;
+        }
+      }
+    }
+  } else last.y = -1;
 };
 canvas.onpointermove = (e) => {
   if (drag === e.pointerId) {

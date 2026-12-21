@@ -29,42 +29,62 @@ try {
     await page.click("#pause");
     await page.click("#again");
     const client = await page.context().newCDPSession(page);
-    for (const col of [-1, 0, 1]) {
-      const start = 425 + col * 94,
-        end = 425 + col * 67;
-      if (hasTouch)
-        await client.send("Input.dispatchTouchEvent", {
-          type: "touchStart",
-          touchPoints: [{ x: start, y: 448 }],
-        });
-      else {
-        await page.mouse.move(start, 448);
-        await page.mouse.down();
-      }
-      for (let i = 1; i <= 6; i++) {
-        const x = start + ((end - start) * i) / 6,
-          y = 448 - i * 60;
+    for (let pass = 0; pass < 3; pass++)
+      for (const col of [-1, 0, 1]) {
+        const start = 425 + col * 94,
+          end = 425 + col * 67;
         if (hasTouch)
           await client.send("Input.dispatchTouchEvent", {
-            type: "touchMove",
-            touchPoints: [{ x, y }],
+            type: "touchStart",
+            touchPoints: [{ x: start, y: 448 }],
           });
-        else await page.mouse.move(x, y);
-        if (!hasTouch && col === 0 && i === 3)
-          await page.screenshot({ path: "stroke.png" });
+        else {
+          await page.mouse.move(start, 448);
+          await page.mouse.down();
+        }
+        for (let i = 1; i <= 2; i++) {
+          const x = start + ((end - start) * i) / 2,
+            y = 448 - i * 180;
+          if (hasTouch)
+            await client.send("Input.dispatchTouchEvent", {
+              type: "touchMove",
+              touchPoints: [{ x, y }],
+            });
+          else await page.mouse.move(x, y);
+          if (pass === 0 && col === -1 && i === 1) {
+            if (hasTouch)
+              await client.send("Input.dispatchTouchEvent", {
+                type: "touchEnd",
+                touchPoints: [],
+              });
+            else await page.mouse.up();
+            assert.equal(await page.textContent("#percent"), "0%");
+            if (!hasTouch) {
+              await page.mouse.move(600, 350);
+              await page.screenshot({ path: "pile.png" });
+              await page.mouse.move(x, y);
+              await page.mouse.down();
+            } else
+              await client.send("Input.dispatchTouchEvent", {
+                type: "touchStart",
+                touchPoints: [{ x, y }],
+              });
+          }
+          if (!hasTouch && col === 0 && i === 1)
+            await page.screenshot({ path: "stroke.png" });
+        }
+        if (hasTouch)
+          await client.send("Input.dispatchTouchEvent", {
+            type: "touchEnd",
+            touchPoints: [],
+          });
+        else await page.mouse.up();
+        console.log(
+          hasTouch ? "touch" : "mouse",
+          await page.textContent("#percent"),
+        );
+        if (col === 0) await page.screenshot({ path: "mid.png" });
       }
-      if (hasTouch)
-        await client.send("Input.dispatchTouchEvent", {
-          type: "touchEnd",
-          touchPoints: [],
-        });
-      else await page.mouse.up();
-      console.log(
-        hasTouch ? "touch" : "mouse",
-        await page.textContent("#percent"),
-      );
-      if (col === 0) await page.screenshot({ path: "mid.png" });
-    }
     assert.equal(await page.textContent("#percent"), "100%");
     await page.click("#again");
     assert.equal(await page.textContent("#percent"), "0%");

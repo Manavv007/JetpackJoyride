@@ -32,19 +32,20 @@ try {
   await page.waitForTimeout(1500);
   await page.keyboard.press("e");
   await page.waitForSelector("#mode");
-  for (let col = -1; col <= 1; col++) {
-    await page.mouse.move(425 + 94 * col, 448);
-    await page.mouse.down();
-    for (let i = 1; i <= 14; i++) {
-      await page.mouse.move(
-        425 + col * (94 - (27 * i) / 14),
-        448 - (360 * i) / 14,
-      );
-      await page.waitForTimeout(220);
+  for (let pass = 0; pass < 3; pass++)
+    for (let col = -1; col <= 1; col++) {
+      await page.mouse.move(425 + 94 * col, 448);
+      await page.mouse.down();
+      for (let i = 1; i <= 14; i++) {
+        await page.mouse.move(
+          425 + col * (94 - (27 * i) / 14),
+          448 - (360 * i) / 14,
+        );
+        await page.waitForTimeout(220);
+      }
+      await page.mouse.up();
+      await page.waitForTimeout(1100);
     }
-    await page.mouse.up();
-    await page.waitForTimeout(1100);
-  }
   assert.equal(await page.textContent("#percent"), "100%");
   const ms = await page.evaluate(() => window.timings.sort((a, b) => a - b));
   console.log({
