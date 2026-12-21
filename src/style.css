@@ -168,3 +168,14 @@ body:has(#mode:not([hidden])) footer {
   padding: 5px 12px;
   font-size: 12px;
 }
+aside {
+  position: fixed;
+  top: 25%;
+  left: 3%;
+  background: #14252e;
+  padding: 5px;
+}
+header strong {
+  font-size: 14px;
+  letter-spacing: 1px;
+}

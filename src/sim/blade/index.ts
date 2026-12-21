@@ -81,6 +81,7 @@ export function stepBlade(g: Grid, s: Stroke, tmp: Int32Array, r: Result) {
         r.maxY = Math.max(r.maxY, c);
       }
       water[p] = slurry[p] = 0;
+      if (g.foam) g.foam[p] = Math.min(0.09, g.foam[p]);
     }
   }
 }
