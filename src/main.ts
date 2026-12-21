@@ -1,26 +1,40 @@
+import { place } from "./tools";
+import { fresh, decode, encode, measure, apply, advance, stages } from "./wash";
+const slot = "loom.runner.3";
+let storageOK = true;
+function restore() {
+  try {
+    const raw = localStorage.getItem(slot);
+    if (raw) return decode(raw);
+  } catch {
+    storageOK = false;
+  }
+  return fresh();
+}
+let timer = 0;
+function save() {
+  clearTimeout(timer);
+  try {
+    if (done) localStorage.removeItem(slot);
+    else localStorage.setItem(slot, encode(grid));
+    storageOK = true;
+  } catch {
+    storageOK = false;
+  }
+  el("storage").hidden = storageOK;
+}
+function queueSave() {
+  clearTimeout(timer);
+  timer = window.setTimeout(save, 450);
+}
+window.addEventListener("pagehide", save);
 import { ridge } from "./ridge";
 import * as T from "three";
 import "./style.css";
 
 import { washAudio } from "./sound";
-import {
-  scene,
-  camera,
-  blade,
-  hand,
-  reflections,
-  stand,
-  glow,
-  box,
-  refresh,
-} from "./world";
-import {
-  runner,
-  remaining,
-  finishCheck,
-  result,
-  scratch,
-} from "./sim/contracts";
+import { scene, camera, reflections, stand, glow, box, refresh } from "./world";
+import { result, scratch } from "./sim/contracts";
 import { stepBlade } from "./sim/blade";
 const el = (id: string) => document.getElementById(id)!;
 const pick = el("pick"),
@@ -40,14 +54,13 @@ renderer.shadowMap.enabled = !lite;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 reflections(renderer);
 const start = new T.Vector3(0, 1.58, 3.36),
-  dock = blade.position.clone(),
   player = start.clone();
 let yaw = 0,
   pitch = 0.36,
   held = false,
   focus = false,
   done = false,
-  grid = runner(),
+  grid = restore(),
   overlay = false,
   muted = false;
 const tmp = scratch(grid),
@@ -74,7 +87,7 @@ el("audio").onclick = () => {
   el("audio").textContent = muted ? "Sound off" : "Sound on";
 };
 scene.add(ridge);
-hand.visible = false;
+
 const target = new T.Mesh(
   new T.RingGeometry(0.107, 0.126, 48),
   new T.MeshBasicMaterial({
@@ -147,9 +160,56 @@ const runoff = Array.from({ length: 28 }, () => {
   return m;
 });
 let drop = 0;
-const total = remaining(grid);
+let active = place(grid.stage, false, false);
+let dock = active.base;
+function readout() {
+  const { percent, spot } = measure(grid);
+  progress(percent);
+  target.visible = spot >= 0;
+  if (spot >= 0)
+    target.position.set(
+      ((spot % 128) + 0.5) / 64 - 1,
+      0.05,
+      1.5 - (Math.floor(spot / 128) + 0.5) / 64,
+    );
+  if (focus)
+    hint.textContent =
+      spot >= 0 ? "Finish the marked patch" : stages[grid.stage][2];
+  return percent;
+}
+function finishStroke() {
+  dirty = true;
+  if (readout() !== 100) {
+    queueSave();
+    return;
+  }
+  release();
+  if (advance(grid)) {
+    focus = held = false;
+    glow.visible = true;
+    change();
+  } else {
+    done = true;
+    active.root.visible = false;
+    popup();
+  }
+  save();
+}
 function sweep() {
   if (!focus || !held || done || dialog.open) return;
+  if (grid.stage !== 3) {
+    apply(
+      grid,
+      (last.x + 1) * 64,
+      (1.5 - last.z) * 64,
+      (hit.x + 1) * 64,
+      (1.5 - hit.z) * 64,
+    );
+    last.copy(hit);
+    if (!muted) audio?.tool(grid.stage);
+    finishStroke();
+    return;
+  }
   stepBlade(
     grid,
     {
@@ -188,24 +248,7 @@ function sweep() {
       m.userData.speed = 0.44 + 0.32 * Math.abs(Math.sin(i * 41));
     }
   }
-  dirty = true;
-  const { percent, spot } = finishCheck(grid, total);
-  progress(percent);
-  target.visible = spot >= 0;
-  if (target.visible) {
-    target.position.set(
-      ((spot % 128) + 0.5) / 64 - 1,
-      0.05,
-      1.5 - (Math.floor(spot / 128) + 0.5) / 64,
-    );
-    if (focus) hint.textContent = "Sweep the marked patch toward the drain";
-  }
-  if (percent === 100) {
-    done = true;
-    release();
-    blade.visible = hand.visible = false;
-    popup();
-  }
+  finishStroke();
 }
 function progress(n: number) {
   el("percent").textContent = n + "%";
@@ -229,9 +272,13 @@ function change() {
   release();
   resize();
   view();
-  stand.visible = !held;
-  blade.visible = !held || focus;
-  hand.visible = held && focus;
+  stand.visible = false;
+  active = place(grid.stage, held, focus);
+  dock = active.base;
+  glow.position.set(dock.x, 1.05, dock.z + 0.15);
+  document.querySelector("header small")!.textContent = stages[grid.stage][0];
+  el("step").textContent = grid.stage + 1 + " / 7";
+  el("storage").hidden = storageOK;
   if (held) marker.hidden = true;
   if (focus) {
     px = innerWidth * 0.5;
@@ -251,6 +298,7 @@ function change() {
       : navigator.maxTouchPoints
         ? "Move with pad · Drag to look"
         : "WASD to walk · Move mouse to look";
+  readout();
 }
 function take() {
   if (!held && !pick.hidden && player.distanceTo(dock) < 3.25 && !dialog.open) {
@@ -260,7 +308,7 @@ function take() {
     glow.visible = false;
     px = innerWidth * 0.5;
     py = innerHeight * 0.81;
-    hand.visible = true;
+
     change();
   }
 }
@@ -270,6 +318,7 @@ mode.onclick = () => {
   change();
 };
 function popup() {
+  save();
   release();
   dialog.querySelector("h1")!.textContent = done ? "Rug restored" : "Paused";
   dialog.querySelector("p")!.textContent = done
@@ -282,19 +331,18 @@ el("pause").onclick = popup;
 el("again").onclick = () => {
   dialog.close();
   if (done) {
-    grid = runner();
+    grid = fresh();
     for (const m of runoff) m.visible = false;
     dirty = true;
     held = focus = done = false;
     player.copy(start);
     pitch = 0.36;
     yaw = 0;
-    blade.visible = glow.visible = true;
-    hand.visible = false;
-    blade.position.copy(dock);
-    blade.rotation.set(0, 0, 0);
+    glow.visible = true;
+
     progress(0);
     change();
+    save();
   }
 };
 dialog.oncancel = (e) => {
@@ -345,8 +393,12 @@ canvas.onpointerdown = (e) => {
   py = e.clientY;
   if (focus && held && tip(px, py)) {
     last.copy(hit);
+    if (grid.stage !== 3) {
+      sweep();
+      return;
+    }
     // Allow starting a little ahead of a ridge, without swiping the rug twice.
-    if (focus) {
+    {
       const row = Math.min(191, Math.floor((1.5 - hit.z) * 64));
       const col = Math.round((hit.x + 1) * 64);
       for (let y = row; y >= Math.max(0, row - 5); y--) {
@@ -418,7 +470,7 @@ renderer.setAnimationLoop(() => {
   view();
   if (!held) {
     const p = dock.clone();
-    p.y = 1.06;
+    p.y = 1.05;
     p.project(camera);
     const can = player.distanceTo(dock) < 3.25;
     marker.hidden = p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1;
@@ -428,12 +480,35 @@ renderer.setAnimationLoop(() => {
     pick.hidden = !can && marker.hidden;
     pick.style.left = "50%";
     pick.style.top = "73%";
-    pick.textContent = can ? "E  ·  Take squeegee" : "Move closer";
+    pick.textContent = can
+      ? "E  ·  Take " + stages[grid.stage][1]
+      : "Move closer";
+    if (!can) {
+      const delta = dock.clone().sub(player);
+      const right = delta.x * Math.cos(yaw) - delta.z * Math.sin(yaw);
+      hint.textContent =
+        "Find " +
+        stages[grid.stage][1] +
+        " · " +
+        (marker.hidden
+          ? right > 0
+            ? "Turn right →"
+            : "← Turn left"
+          : "Walk toward the amber marker");
+    } else
+      hint.textContent =
+        grid.stage === 0
+          ? navigator.maxTouchPoints
+            ? "Drag to look · Pad to walk"
+            : "WASD to walk · Move mouse to look"
+          : "Next · " + stages[grid.stage][0];
     glow.intensity = 2 + Math.sin(clock.elapsedTime * 3);
   } else if (focus && !done && tip(px, py)) {
-    blade.position.copy(hit);
-    blade.position.y += drag === -1 ? 0.09 : 0;
-    blade.rotation.set(1.12, 0, 0, "YXZ");
+    active.root.position.copy(hit);
+    active.root.position.y += drag === -1 ? 0.09 : 0;
+    active.root.rotation.x = grid.stage === 3 ? 1.12 : 0;
+    active.spray.visible = drag !== -1;
+    if (drag !== -1) active.rotor.rotation.y += dt * 17;
   }
   if (target.visible)
     target.scale.setScalar(1 + 0.1 * Math.sin(clock.elapsedTime * 4));

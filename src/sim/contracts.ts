@@ -3,6 +3,7 @@ export type Grid = {
   h: number;
   active: Uint8Array;
   bound?: Float32Array;
+  foam?: Float32Array;
   water: Float32Array;
   slurry: Float32Array;
 };

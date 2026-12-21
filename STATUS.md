@@ -39,3 +39,9 @@ Supersedes the strict zero-residue completion rule in 2.1. During the final 5% a
 ## 2.3 separate walk and clean controls
 
 Mouse movement turns the view without clicking during Walk. Touch players drag to turn. Equipment pickup enters Focus. F or the mode button switches between movement and cleaning, clears captured input and preserves dirt state. The pickup prompt stays fixed while the amber marker tracks the tool.
+
+## Phase 3 · Full wash
+
+Branch studio/full-wash builds on studio/realism at f3901bd. Review after PR #2. The guided job covers seven steps using six tools. The pressure washer returns for rinsing. Equipment automatically returns after every step. Existing Walk and Focus separation, persistent ridges and residue assist remain. In-progress jobs use one versioned local browser checkpoint. No cross-device sync, orders, payments, or SDK in this phase.
+
+Tests cover stage prerequisites, treatment coverage, soil mass, moisture, checkpoint validation and restoration, and the blade transport cases. Browser scenarios include a reload in the middle of detergent application, paused input, lifting and resuming a partial squeegee stroke, completion and restart. Physical mobile and integrated GPU testing remain open.
