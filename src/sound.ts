@@ -69,8 +69,8 @@ export function washAudio() {
   return {
     resume: () => void ctx.resume(),
     stop,
-    tool(stage: number) {
-      start(index[stage]);
+    tool(stage: number, quiet = false) {
+      start(index[stage], quiet && stage === 5 ? 0.38 : 1);
     },
     play(speed: number, load: number, out: boolean) {
       start(

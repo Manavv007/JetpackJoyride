@@ -193,3 +193,161 @@ body:has(#soil:not([hidden])) footer {
   padding: 5px 12px;
   font-size: 11px;
 }
+dialog {
+  width: min(780px, 95vw);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: 22px;
+  text-align: left;
+  background: #10282b;
+  scrollbar-width: thin;
+}
+dialog,
+dialog * {
+  touch-action: pan-y;
+}
+.bar,
+#shop,
+.prefs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bar {
+  margin-bottom: 8px;
+}
+#wallet {
+  color: #ffd084;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+dialog h1 {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 30px);
+}
+dialog p {
+  margin: 4px 0 14px;
+  color: #b5cfca;
+}
+#jobs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+dialog button {
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: #1c393b;
+}
+#jobs button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+}
+#jobs img {
+  width: 48px;
+}
+#jobs em {
+  display: block;
+  color: #aec7c5;
+  font: 500 11px system-ui;
+  margin: 3px 0;
+}
+#jobs button[aria-pressed="true"],
+#jobs button:enabled:hover {
+  border-color: #ffc668;
+  background: #29413d;
+}
+button:disabled {
+  cursor: default;
+}
+#shop button:disabled {
+  color: #a1b5b6;
+}
+#shop,
+.prefs {
+  margin-top: 10px;
+}
+#shop button,
+.prefs button {
+  flex: 1;
+}
+.prefs {
+  padding-top: 10px;
+  border-top: 1px solid #ffffff26;
+}
+.prefs button {
+  background: none;
+}
+@media (max-width: 700px) {
+  #jobs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  dialog {
+    padding: 12px;
+  }
+  #jobs img {
+    width: 32px;
+  }
+  dialog button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  #jobs button {
+    gap: 5px;
+  }
+}
+@media (max-width: 480px) {
+  header {
+    transform: scale(0.68);
+  }
+  nav {
+    gap: 4px;
+    flex-direction: column;
+  }
+  nav button {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+  #mode {
+    bottom: 13%;
+  }
+  #soil {
+    top: 79%;
+  }
+  footer {
+    max-width: 74%;
+  }
+  #stick {
+    bottom: 16%;
+  }
+}
+#jobs[hidden] {
+  display: none;
+}
+#rack:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 12px;
+  background: #203e42;
+  border-radius: 10px;
+  margin: 14px 0;
+}
+#finished {
+  width: 100px;
+  max-height: 26vh;
+  object-fit: contain;
+  border-top: 5px solid #96ada9;
+  filter: drop-shadow(0 8px 8px #0b1e23);
+}
+#rack h2 {
+  margin: 8px 0;
+}

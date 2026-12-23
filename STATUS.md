@@ -57,3 +57,9 @@ Supersedes the coverage and residue shortcuts in earlier versions. Every stage n
 ## 3.3 · Wiper contact
 
 Fixed missed rows at fractional pointer boundaries by intersecting each grid row exactly once in travel order. A new forward stroke picks up thin patches immediately under the blade. The last pointer-up position counts and the blade lip reaches the drain. Rub and push hints now distinguish bound and loose dirt. No residue is forgiven. Regression tests cover fractional samples, all corners and a centre patch. An offline Chromium check with two small patches at 99.9% reached 100% and unlocked Rinse.
+
+## Phases 4 and 5 · Studio orders and accessibility
+
+Loom 5.0 builds on 3.5 with six jobs and a shared saved account on this device. The order board handles intake, equipment and settings. Drying uses the air dryer followed by a rack inspection screen. Delivery pays once and selects the next job. No additional forced walks or waits. The last order requires a reverse wash. The perimeter determines both rendering and progress on the round and scalloped designs.
+
+45 Vitest tests including full mask coverage on each rug and repeat, exact drainage and restore, purchases and payment. TypeScript, formatting and production build checked. Use CHROME with npm run smoke for mouse and emulated touch, REPEAT=1 for a silent reduced-motion repeat, and node tests/studio.mjs with GAME_URL for checkpoint and payment tests. The latter seeds finished surfaces to isolate delivery. Physical phones, real hardware performance and portal testing remain in Phase 6.

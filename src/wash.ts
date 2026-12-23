@@ -1,3 +1,4 @@
+import { inside } from "./orders";
 import { runner, remaining, finishCheck } from "./sim/contracts";
 export const stages = [
   ["Prewash", "pressure washer", "Wet the whole rug with the fan jet"],
@@ -18,10 +19,25 @@ export const stages = [
   ],
   ["Clear foam", "pressure washer", "Wash away the foam and loosened grime"],
 ] as const;
-export function fresh(heavy = false) {
+export function fresh(heavy = false, id = 0, variant = 0) {
   const g = runner();
   g.water.fill(0);
-  if (heavy) for (let i = 0; i < g.slurry.length; i++) g.slurry[i] += 0.32;
+  for (let i = 0; i < g.slurry.length; i++) {
+    const x = (i % 128) - 63.5,
+      y = Math.floor(i / 128) - 95.5;
+    if (!inside(id, x, y)) {
+      g.active[i] = g.slurry[i] = g.bound[i] = 0;
+      continue;
+    }
+    if (id || variant) {
+      const stain =
+        0.5 +
+        0.5 * Math.sin(0.09 * x + id + variant) * Math.cos(y * 0.084 + variant);
+      g.bound[i] *= 0.75 + 0.39 * stain;
+      g.slurry[i] += 0.19 * stain;
+    }
+    if (heavy) g.slurry[i] += 0.32;
+  }
   return {
     ...g,
     heavy,
@@ -33,7 +49,7 @@ export function fresh(heavy = false) {
 }
 export type Job = ReturnType<typeof fresh>;
 function treat(g: Job, i: number) {
-  if (g.coverage[i]) return;
+  if (!g.active[i] || g.coverage[i]) return;
   g.coverage[i] = 1;
   switch (g.stage) {
     case 7:
@@ -71,9 +87,19 @@ function treat(g: Job, i: number) {
   }
 }
 // Distance to the swept segment keeps broad strokes continuous on slow devices.
-export function apply(g: Job, x0: number, y0: number, x: number, y: number) {
+export function apply(
+  g: Job,
+  x0: number,
+  y0: number,
+  x: number,
+  y: number,
+  wide = false,
+) {
   if (g.stage === 3) return;
-  const radius = [25, 25, 24, 0, 25, 24, 26, 24, 26][g.stage];
+  const radius =
+    wide && [0, 4, 8].includes(g.stage)
+      ? 33
+      : [25, 25, 24, 0, 25, 24, 26, 24, 26][g.stage];
   const dx = x - x0,
     dy = y - y0,
     len = dx * dx + dy * dy;
@@ -96,13 +122,17 @@ export function apply(g: Job, x0: number, y0: number, x: number, y: number) {
 }
 export function measure(g: Job) {
   if (g.stage === 3) return finishCheck(g, g.total);
-  let count = 0,
+  let area = 0,
+    count = 0,
     spot = -1;
-  for (let i = 0; i < g.coverage.length; i++)
+  for (let i = 0; i < g.coverage.length; i++) {
+    if (!g.active[i]) continue;
+    area++;
     if (g.coverage[i]) count++;
     else spot = i;
+  }
   // Measurement must never treat cells the player has not reached.
-  const percent = Math.floor((count * 1000) / g.coverage.length) / 10;
+  const percent = Math.floor((count * 1000) / area) / 10;
   return { percent, spot: percent >= 85 ? spot : -1 };
 }
 export function advance(g: Job) {
@@ -123,7 +153,7 @@ export function encode(g: Job) {
   });
   return JSON.stringify([2, g.stage, g.heavy, ...parts]);
 }
-export function decode(raw: string) {
+export function decode(raw: string, id = 0, variant = 0) {
   const [v, s, ...parts] = JSON.parse(raw);
   if (
     (v !== 1 && v !== 2) ||
@@ -135,8 +165,8 @@ export function decode(raw: string) {
   const heavy = v === 2 ? parts.shift() : false;
   if (typeof heavy !== "boolean" || (!heavy && s > 6))
     throw Error("Invalid mode");
-  const g = fresh(heavy);
-  if (heavy && s < 7) g.total = remaining(runner());
+  const g = fresh(heavy, id, variant);
+  if (heavy && s < 7) g.total = fresh(false, id, variant).total;
   g.stage = s;
   names.forEach((n, i) => {
     const bytes = atob(parts[i]);

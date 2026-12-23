@@ -1,6 +1,6 @@
 # Loom · Wash Bay 01
 
-Phase 3.1 prototype for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
+Phase 5 prototype for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
 
 ### Play locally
 
@@ -9,7 +9,15 @@ Use Node.js 24. Run `npm ci` and `npm run dev` from the repository root. Open th
 - Walk with WASD or the touch pad. Move the mouse freely to turn, or drag on touchscreens. Take the highlighted tool with E or tap its label.
 - Precision view opens automatically. Drag from just below the near fringe up past the far edge. Release before starting the next pass. Overlap your passes. The percentage shows progress for the current step. During squeegeeing it tracks mud pushed toward the drain. Sweep missed patches toward the drain.
 - F or the lower right button switches between walking and precision. Only Focus accepts cleaning strokes. Walk puts the blade away. Switching cancels any held stroke. Escape pauses. G toggles a grid overlay for debugging.
-- Rub back and forth to loosen embedded dirt. Partial strokes leave ridges that must reach the far drain. A ring marks remaining patches in the last 5%. Even a single speck stays marked until it reaches the drain. Clean again resets the session.
+- Rub back and forth to loosen embedded dirt. Partial strokes leave ridges that must reach the far drain. A ring marks remaining patches in the last 5%. Even a single speck stays marked until it reaches the drain.
+
+### Studio orders
+
+Open Orders or press Escape to select a rug before the first stroke. A started order stays assigned until delivery. Indigo Runner remains the default. Midnight Garden, Sun Court, Ivory Dunes, Glass Orchard and Royal Archive are available immediately. Repeat orders change the dirt distribution. Sun Court and Glass Orchard follow the curved perimeter. Liquid swept past a curved edge runs off automatically.
+
+Heavy soil adds 25 credits. Royal Archive needs a second wash on the reverse before payment. The inspection screen represents the drying rack. Deliver to collect the quoted amount and load the next job. Reopen Orders to change it. Purchased upgrades can be switched on and off for free. A wide blade costs 200 credits, a wider washer jet costs 240 and a quieter extractor costs 150.
+
+Use Orders for reduced motion, sound and render quality. Reduced motion stops foam animation, target pulsing, rotor animation and runoff droplets. The standalone ZIP includes the game and audio. Extract and open the HTML file.
 
 ### Full wash
 
@@ -21,11 +29,11 @@ Start with Heavy soil for the nine-step game. Pour the fictional Fizz Acid over 
 4. Push the collected mud into the drain with the squeegee. Use repeated strokes where needed.
 5. Take the blue washer again and rinse away the remaining suds.
 6. Use the extractor to remove standing water.
-7. Pass the dryer over the darker damp areas and choose Clean again to restart.
+7. Pass the dryer over the darker damp areas and inspect the finished rug. Deliver it to receive credits.
 
 Every completed step returns the equipment and highlights the next pickup. The progress bar resets for each new step. Each tool requires full coverage. The last patch stays marked and the bar shows 100% before the next pickup. If you exit Focus, press F or tap Focus to return. After a reload, take the indicated tool to continue the saved stage.
 
-One localStorage slot saves the job after an input pause, between steps, on pause and on page exit. Keep using the same URL and browser profile. Browsers can restrict local file storage. If the session-only warning appears, use the HTTP version for persistence. Completion removes the checkpoint.
+One localStorage slot saves the job after an input pause, between steps, on pause and on page exit. Keep using the same URL and browser profile. Browsers can restrict local file storage. If the session-only warning appears, use the HTTP version for persistence. The checkpoint includes the active order, delivery counts, balance, upgrade ownership and settings. The same URL can resume legacy wash saves.
 
 ### Check locally
 
@@ -33,7 +41,7 @@ Run npm run typecheck, npm run lint (formatting), npm test and npm run build. In
 
 ### Scope
 
-No external game assets or services. All meshes, patterns and sound are generated locally. The simulation uses a 128 × 192 surface and swept blade events. The visual drain effect is illustrative. This build saves one local job. Monetisation and SDK work remain planned. See [status](STATUS.md).
+No external game assets or services. Procedural geometry and patterns, with seven bundled generated audio loops. The simulation uses a 128 × 192 surface and swept blade events. The visual drain effect is illustrative. This build saves one local job. Monetisation and SDK work remain planned. See [status](STATUS.md).
 
 ### Phase 2
 

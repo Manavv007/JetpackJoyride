@@ -7,18 +7,18 @@ const geo = new T.PlaneGeometry(2, 3, 128, 192);
 geo.rotateX(-Math.PI / 2);
 const time = { value: 0 };
 const material = new T.ShaderMaterial({
-  uniforms: { time },
+  uniforms: { time, still: { value: false } },
   side: T.DoubleSide,
   vertexShader: `
  attribute vec3 patchData;
- uniform float time;
+ uniform float time;uniform bool still;
  varying vec3 point;
  varying vec2 tint;
  void main(){
  float age=max(0.,time-patchData.x);
- float rise=smoothstep(0.,.3+patchData.y*2.8,age);
+ float rise=still?1.:smoothstep(0.,.3+patchData.y*2.8,age);
  point=position;
- point.y=.034+patchData.y*rise*(1.+.026*sin(age*3.+position.x*21.+position.z*12.));
+ point.y=.034+patchData.y*rise*(1.+(still?0.:.026)*sin(age*3.+position.x*21.+position.z*12.));
  tint=vec2(patchData.z,patchData.y);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
  }`,
@@ -61,8 +61,9 @@ const count = geo.attributes.position.count;
 const data = new T.BufferAttribute(new Float32Array(count * 3), 3);
 geo.setAttribute("patchData", data);
 const birth = new Float32Array(128 * 192).fill(-1);
-export function tickBubbles(t: number) {
-  time.value = t;
+export function tickBubbles(t: number, still = false) {
+  time.value = still ? 0 : t;
+  material.uniforms.still.value = still;
 }
 
 function random(x: number, y: number) {

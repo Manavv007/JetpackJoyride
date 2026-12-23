@@ -7,7 +7,11 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
-  for (const touch of process.env.RECORD ? [false] : [false, true]) {
+  for (const touch of process.env.REPEAT
+    ? [true]
+    : process.env.RECORD
+      ? [false]
+      : [false, true]) {
     const page = await browser.newPage({
       viewport: { width: 850, height: 500 },
       hasTouch: touch,
@@ -60,6 +64,26 @@ try {
     await page.waitForFunction(
       () => document.querySelector("#pick").style.left,
     );
+    if (process.env.REPEAT) {
+      await press("#pause");
+      await press("#quiet");
+      await page.evaluate(() => {
+        const key = "loom.runner.3";
+        const data = JSON.parse(localStorage.getItem(key));
+        data.shop.delivered[4] = 1;
+        localStorage.setItem("seedOrder", JSON.stringify(data));
+      });
+      await page.addInitScript(() => {
+        if (localStorage.seedOrder) {
+          localStorage.setItem("loom.runner.3", localStorage.seedOrder);
+          localStorage.removeItem("seedOrder");
+        }
+      });
+      await page.reload();
+      await press("#pause");
+      await press("#motion");
+      await page.locator("#jobs button").nth(4).tap();
+    }
     if (!touch) {
       await page.screenshot({ path: "studio.png" });
       await page.mouse.move(350, 212);
@@ -135,7 +159,10 @@ try {
     await page.waitForSelector("dialog[open]");
     assert.equal(await page.textContent("#percent"), "100%");
     await press("#again");
-    assert.equal(await page.textContent("#step"), "1 / 7");
+    assert.equal(
+      await page.textContent("#step"),
+      process.env.REPEAT ? "1 / 9" : "1 / 7",
+    );
     assert.equal(await page.textContent("#percent"), "0%");
     assert.deepEqual(errors, []);
     await page.close();

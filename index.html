@@ -17,7 +17,7 @@
     <button id="soil" hidden></button>
     <nav>
       <button id="audio" aria-label="Toggle sound">Sound on</button
-      ><button id="pause" aria-label="Pause">II</button>
+      ><button id="pause" aria-label="Pause and manage orders">Orders</button>
     </nav>
     <button id="pick">E &nbsp; Take squeegee</button
     ><button id="mode" hidden>F · Walk</button>
@@ -25,11 +25,29 @@
     <aside id="storage" hidden>Session only · Save unavailable</aside>
     <footer></footer>
     <dialog>
-      <small>LOOM &nbsp; / &nbsp; WASH BAY 01</small>
-      <h1></h1>
+      <div class="bar">
+        <small>LOOM &nbsp; / &nbsp; BAY 01</small><strong id="wallet"></strong>
+      </div>
+      <div class="bar">
+        <h1></h1>
+        <button id="again"></button>
+      </div>
       <p></p>
-      <button id="quality">Quality · High</button>
-      <button id="again"></button>
+      <div id="rack" hidden>
+        <img id="finished" alt="" />
+        <div>
+          <small>FINAL INSPECTION</small>
+          <h2>Clean and dry</h2>
+          <span id="ticket"></span>
+        </div>
+      </div>
+      <div id="jobs"></div>
+      <small>WORKSHOP UPGRADES</small>
+      <div id="shop"></div>
+      <div class="prefs">
+        <button id="quiet"></button><button id="motion"></button
+        ><button id="quality">Quality · High</button>
+      </div>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -85,8 +85,8 @@ export function stepBlade(g: Grid, s: Stroke, tmp: Int32Array, r: Result) {
           r.volume += freed;
           continue;
         }
-        // Only the back edge connects to the drain. Retain lateral spills.
-        if (c < h && (a < 0 || a >= w || c < 0 || !active[q])) {
+        // Forward sweeps shed runoff at curved edges. Retain lateral spills.
+        if (!straight && c < h && (a < 0 || a >= w || c < 0 || !active[q])) {
           r.volume += freed;
           continue;
         }

@@ -1,12 +1,45 @@
 import { bubbles, tickBubbles, rebuildBubbles } from "./bubbles";
 import { place } from "./tools";
 import { fresh, decode, encode, measure, apply, advance, stages } from "./wash";
+import {
+  orders,
+  studio,
+  deliver,
+  toggle,
+  prices,
+  upgrades,
+  payout,
+} from "./orders";
+import { dress, previews, blade } from "./world";
+let shop = studio();
+const variant = () => shop.delivered[shop.id] + Number(shop.back);
 const slot = "loom.runner.3";
 let storageOK = true;
 function restore() {
   try {
     const raw = localStorage.getItem(slot);
-    if (raw) return decode(raw);
+    if (raw) {
+      const value = JSON.parse(raw);
+      if (Array.isArray(value)) return decode(raw);
+      const s = value.shop;
+      if (
+        !Number.isInteger(s.id) ||
+        !orders[s.id] ||
+        s.delivered.length !== 6 ||
+        s.enabled.length !== 3 ||
+        s.owned.length !== 3 ||
+        !Number.isSafeInteger(s.credits) ||
+        s.credits < 0
+      )
+        throw Error("Invalid order");
+      const restored = decode(
+        value.wash,
+        s.id,
+        s.delivered[s.id] + Number(s.back),
+      );
+      shop = s;
+      return restored;
+    }
   } catch {
     storageOK = false;
   }
@@ -16,8 +49,7 @@ let timer = 0;
 function save() {
   clearTimeout(timer);
   try {
-    if (done) localStorage.removeItem(slot);
-    else localStorage.setItem(slot, encode(grid));
+    localStorage.setItem(slot, JSON.stringify({ shop, wash: encode(grid) }));
     storageOK = true;
   } catch {
     storageOK = false;
@@ -63,7 +95,12 @@ let yaw = 0,
   done = false,
   grid = restore(),
   overlay = false,
-  muted = false;
+  muted = shop.mute;
+done = grid.stage === 6 && measure(grid).percent === 100;
+lite = lite || shop.lite;
+renderer.shadowMap.enabled = !lite;
+dress(shop.id, shop.back);
+el("audio").textContent = muted ? "Sound off" : "Sound on";
 const tmp = scratch(grid),
   r = result(),
   keys = new Set<string>();
@@ -84,6 +121,8 @@ function unlock() {
 }
 el("audio").onclick = () => {
   muted = !muted;
+  shop.mute = muted;
+  save();
   audio?.stop();
   el("audio").textContent = muted ? "Sound off" : "Sound on";
 };
@@ -119,6 +158,8 @@ function resize() {
 }
 el("quality").onclick = () => {
   lite = !lite;
+  shop.lite = lite;
+  save();
   renderer.shadowMap.enabled = !lite;
   scene.traverse((o) => {
     if (o instanceof T.Mesh) o.material.needsUpdate = true;
@@ -215,9 +256,10 @@ function sweep() {
       (1.5 - last.z) * 64,
       (hit.x + 1) * 64,
       (1.5 - hit.z) * 64,
+      shop.enabled[1],
     );
     last.copy(hit);
-    if (!muted) audio?.tool(grid.stage);
+    if (!muted) audio?.tool(grid.stage, shop.enabled[2]);
     finishStroke();
     return;
   }
@@ -229,7 +271,13 @@ function sweep() {
     if (hit.z < last.z)
       last.z =
         1.5 -
-        contactStart(grid, (last.x + 1) * 64, (1.5 - last.z) * 64, 22) / 64;
+        contactStart(
+          grid,
+          (last.x + 1) * 64,
+          (1.5 - last.z) * 64,
+          shop.enabled[0] ? 30 : 22,
+        ) /
+          64;
     newContact = false;
   }
   stepBlade(
@@ -241,7 +289,7 @@ function sweep() {
       y: hit.z < last.z && hit.z < -1.47 ? 192.5 : (1.5 - hit.z) * 64,
       nx: 0,
       ny: 1,
-      halfWidth: 22,
+      halfWidth: shop.enabled[0] ? 30 : 22,
       dt: 1 / 30,
       contact: true,
     },
@@ -262,7 +310,7 @@ function sweep() {
   if (r.volume <= 0) return;
   strokeTime = performance.now();
 
-  if (r.slurry > 0 && hit.z < -1.45) {
+  if (!shop.still && r.slurry > 0 && hit.z < -1.45) {
     for (let i = 0; i < 12; i++) {
       const m = runoff[drop++ % runoff.length];
       m.visible = true;
@@ -296,6 +344,7 @@ function change() {
   view();
   stand.visible = false;
   active = place(grid.stage, held, focus);
+  blade.scale.x = shop.enabled[0] ? 30 / 22 : 1;
   dock = active.base;
   glow.position.set(dock.x, 1.05, dock.z + 0.15);
   document.querySelector("header small")!.textContent = stages[grid.stage][0];
@@ -303,7 +352,10 @@ function change() {
     ? ((grid.stage + 2) % 9) + 1 + " / 9"
     : grid.stage + 1 + " / 7";
   el("soil").hidden =
-    held || grid.stage !== (grid.heavy ? 7 : 0) || grid.coverage.some(Boolean);
+    shop.back ||
+    held ||
+    grid.stage !== (grid.heavy ? 7 : 0) ||
+    grid.coverage.some(Boolean);
   el("soil").textContent = grid.heavy
     ? "Heavy soil · Switch to standard"
     : "Standard · Switch to heavy soil";
@@ -345,7 +397,7 @@ function take() {
 pick.onclick = take;
 el("soil").onclick = () => {
   if (held || grid.coverage.some(Boolean)) return;
-  grid = fresh(!grid.heavy);
+  grid = fresh(!grid.heavy, shop.id, variant());
   dirty = true;
   change();
   save();
@@ -354,37 +406,133 @@ mode.onclick = () => {
   focus = !focus;
   change();
 };
+function loadOrder(heavy: boolean) {
+  grid = fresh(heavy, shop.id, variant());
+  dress(shop.id, shop.back);
+  for (const m of runoff) m.visible = false;
+  dirty = true;
+  held = focus = done = false;
+  completedUntil = 0;
+  player.copy(start);
+  pitch = 0.36;
+  yaw = 0;
+  glow.visible = true;
+  target.visible = false;
+  dialog.close();
+  change();
+  save();
+}
+function board() {
+  const order = orders[shop.id];
+  const flip = shop.id === 5 && !shop.back;
+  const busy =
+    shop.back ||
+    done ||
+    grid.stage !== (grid.heavy ? 7 : 0) ||
+    grid.coverage.some(Boolean);
+  dialog.querySelector("h1")!.textContent = done
+    ? flip
+      ? "Front restored"
+      : "Ready for delivery"
+    : "Studio orders";
+  dialog.querySelector("p")!.textContent =
+    order.name +
+    (shop.back ? " · Reverse" : "") +
+    " · " +
+    (done
+      ? "Drying rack · 100% clean"
+      : busy
+        ? "In progress · Finish to switch"
+        : "Choose a rug to start");
+  el("wallet").textContent = shop.credits + " credits";
+  el("again").textContent = done
+    ? flip
+      ? "Flip rug"
+      : "Deliver +" + payout(shop, grid.heavy) + " · Next order"
+    : "Resume";
+  el("motion").textContent = shop.still ? "Motion · Reduced" : "Motion · Full";
+  el("quiet").textContent = muted ? "Sound off" : "Sound on";
+  const list = el("jobs");
+  list.hidden = done;
+  el("rack").hidden = !done;
+  if (done) {
+    const img = el("finished") as HTMLImageElement;
+    img.src = shop.back ? previews[orders.length] : previews[shop.id];
+    img.alt = order.name;
+    el("ticket").textContent = flip
+      ? "Wash the reverse to collect payment"
+      : payout(shop, grid.heavy) + " credits on delivery";
+  }
+  list.replaceChildren();
+  orders.forEach((o, i) => {
+    const button = document.createElement("button");
+    button.disabled = busy;
+    button.setAttribute("aria-pressed", String(i === shop.id));
+    const heavy =
+      i === shop.id ? (shop.back ? shop.frontHeavy : grid.heavy) : o.heavy;
+    button.innerHTML =
+      '<img alt="" src="' +
+      previews[i] +
+      '"><section>' +
+      o.name +
+      "<em>" +
+      o.style +
+      "</em><span>" +
+      (o.fee + (heavy ? 25 : 0)) +
+      " cr · " +
+      (heavy ? "Heavy" : "Standard") +
+      "</span><em>" +
+      (shop.delivered[i] ? "Delivered × " + shop.delivered[i] : "New order") +
+      "</em></section>";
+    button.onclick = () => {
+      shop.id = i;
+      loadOrder(heavy);
+    };
+    list.append(button);
+  });
+  const store = el("shop");
+  store.replaceChildren();
+  upgrades.forEach((label, i) => {
+    const b = document.createElement("button");
+    b.textContent =
+      label +
+      " · " +
+      (shop.owned[i] ? (shop.enabled[i] ? "On" : "Off") : prices[i] + " cr");
+    b.disabled = !shop.owned[i] && shop.credits < prices[i];
+    b.onclick = () => {
+      toggle(shop, i);
+      blade.scale.x = shop.enabled[0] ? 30 / 22 : 1;
+      save();
+      board();
+    };
+    store.append(b);
+  });
+}
 function popup() {
+  if (completedUntil) return;
   save();
   release();
-  dialog.querySelector("h1")!.textContent = done ? "Rug restored" : "Paused";
-  dialog.querySelector("p")!.textContent = done
-    ? "Indigo runner · 100% clean"
-    : "Wash bay 01";
-  el("again").textContent = done
-    ? grid.heavy
-      ? "Play standard wash"
-      : "Play heavy wash"
-    : "Resume";
+  board();
   dialog.showModal();
 }
 el("pause").onclick = popup;
+el("motion").onclick = () => {
+  shop.still = !shop.still;
+  dirty = true;
+  save();
+  board();
+};
+el("quiet").onclick = () => {
+  el("audio").click();
+  board();
+};
 el("again").onclick = () => {
-  dialog.close();
-  if (done) {
-    grid = fresh(!grid.heavy);
-    for (const m of runoff) m.visible = false;
-    dirty = true;
-    held = focus = done = false;
-    player.copy(start);
-    pitch = 0.36;
-    yaw = 0;
-    glow.visible = true;
-
-    progress(0);
-    change();
-    save();
+  if (!done) {
+    dialog.close();
+    return;
   }
+  deliver(shop, grid.heavy);
+  loadOrder(shop.back ? false : orders[shop.id].heavy);
 };
 dialog.oncancel = (e) => {
   e.preventDefault();
@@ -496,6 +644,7 @@ canvas.onlostpointercapture = (e) => {
 };
 const clock = new T.Clock();
 change();
+if (done) popup();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta());
   if (dialog.open && !dirty) return;
@@ -562,17 +711,19 @@ renderer.setAnimationLoop(() => {
           : grid.stage === 7
             ? "Heavy soil · Fictional foam treatment"
             : "Next · " + stages[grid.stage][0];
-    glow.intensity = 2 + Math.sin(clock.elapsedTime * 3);
+    glow.intensity = shop.still ? 2 : 2 + Math.sin(clock.elapsedTime * 3);
   } else if (focus && !done && tip(px, py)) {
     active.root.position.copy(hit);
     active.root.position.y += drag === -1 ? 0.09 : 0;
     active.root.rotation.x = grid.stage === 3 ? 1.12 : 0;
     active.spray.visible = drag !== -1;
-    if (drag !== -1) active.rotor.rotation.y += dt * 17;
+    if (!shop.still && drag !== -1) active.rotor.rotation.y += dt * 17;
   }
   if (target.visible)
-    target.scale.setScalar(1 + 0.1 * Math.sin(clock.elapsedTime * 4));
-  tickBubbles(clock.elapsedTime);
+    target.scale.setScalar(
+      shop.still ? 1 : 1 + 0.1 * Math.sin(clock.elapsedTime * 4),
+    );
+  tickBubbles(clock.elapsedTime, shop.still);
   if (dirty) {
     rebuildBubbles(grid);
     refresh(grid, overlay);
