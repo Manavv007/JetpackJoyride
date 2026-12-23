@@ -13,6 +13,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck && npm run lint && npm test
-      - run: npm run build && du -sh dist
+      - run: npm run package && du -sh dist
       - run: npx playwright-core install --with-deps chromium
+      - run: node tests/portal.mjs
       - run: npm run smoke

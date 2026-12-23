@@ -1,6 +1,6 @@
 # Loom · Wash Bay 01
 
-Phase 5.1 prototype for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
+Phase 6 release candidate for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
 
 ### Play locally
 
@@ -41,10 +41,18 @@ Run npm run typecheck, npm run lint (formatting), npm test and npm run build. In
 
 ### Scope
 
-No external game assets or services. Procedural geometry and patterns, with seven bundled generated audio loops. The simulation uses a 128 × 192 surface and swept blade events. The visual drain effect is illustrative. This build saves one local job. Monetisation and SDK work remain planned. See [status](STATUS.md).
+No external game assets or services. Procedural geometry and patterns, with seven bundled generated audio loops. The simulation uses a 128 × 192 surface and swept blade events. The visual drain effect is illustrative. This build saves one local job. The portal ZIP requests the official CrazyGames SDK v3. The normal web build stays independent of the SDK. No ads or cloud saves. See [status](STATUS.md).
 
 ### Phase 2
 
 Use Pause → Quality to switch between High and Lite. Lite caps the drawing buffer and disables dynamic shadows. Append `?quality=lite` to start in Lite. The blade transports slurry on the CPU. A 128 × 192 texture carries the dirt and water fields to the GPU. Procedural shading, a deforming foam crest and synthetic scrape, wash and drain layers respond to movement.
 
 After building, install Chromium and FFmpeg with `npx playwright-core install chromium ffmpeg`. Run `npm run capture` for a silent browser recording in captures/ using the heavy-soil smoke test in Lite mode. With the dev server running, use node tests/camera.mjs to check pointer lock and the fallback. Run npm run smoke with GAME_URL set to a file URL to check a standalone export.
+
+### Basic Launch build
+
+Run `npm run package` with zip and unzip available. The release directory receives separate CrazyGames and Web ZIPs. Only the CrazyGames ZIP activates the platform adapter. The audit checks relative asset references, archive integrity, file count, paths and an internal 15 MB budget. Use `node tests/portal.mjs` after packaging for an isolated iframe with simulated platform settings and a second pass with blocked SDK access.
+
+Set CHROME to your Chromium executable. With the Vite dev server running, use `node tests/profile.mjs` for ten order changes and a 60-second render sample. Run `node scripts/reel.mjs` for 240 selected gameplay frames at a fixed 15 Hz simulation clock, excluding menus and secondary passes. GAME_URL can override the dev URL.
+
+Before publishing, complete the actual developer portal checks and hardware tests listed in STATUS.md. No sign-in, ads or remote save migration are part of the Basic Launch build.

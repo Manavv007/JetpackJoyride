@@ -71,3 +71,11 @@ Browser verification used Chromium software rendering. Mouse and emulated touch 
 In Walk, a click on the studio or WASD requests Pointer Lock. Relative mouse travel controls yaw and pitch once per mouse event. Focus, Orders and loss of focus release capture. Esc restores the cursor and P opens Orders. Shift allows repositioning and horizontal arrow keys allow continuous yaw even in an embed without lock permission. Sensitivity is stored with the wash. Touch retains drag controls.
 
 Chromium checked real pointer lock, a fixed-coordinate synthetic movement sequence over 360 degrees and back, focus and menu transitions, saved sensitivity and forced lock denial. The test uses the projected tool marker to detect changes to the camera. Hardware mouse feel and portal iframe permissions require host testing.
+
+## Phase 6 · Basic Launch release candidate
+
+SDK v3 adapter in the portal build only. Start after first playable frame, stop during Orders, delivery, hidden tab and focus loss. Muting from the host overrides the saved preference. Shadow maps are reused while walking. No ads. CI now packages the ZIP and tests the extracted archive in a sandboxed iframe.
+
+Local Chromium software rendering ran 49 unit checks. Desktop SDK mock reached the first playable frame in 2.04 s at 1280 × 720 Lite. At 390 × 844 with touch emulation and the SDK request blocked the game was interactive in 1.35 s. The iframe test exercised a stroke, blur, resume and rotation to 844 × 390. These times are local samples and exclude real platform network latency. Release archive has five files, 925668 bytes expanded. The Three.js MIT notice ships with the game. Original procedural meshes and textures, generated tool audio and original generated promo artwork.
+
+Open gates include a real developer portal preview, external player feedback, hardware frame rates, mobile browsers, Safari and Edge. No submission made. Retain commit 9c19464d587642d52f2261bdacc0eb2f3d350f09 as the 5.1 baseline. Both releases use the same browser storage schema. A hosted game cannot read a local file's save.

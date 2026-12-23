@@ -1,3 +1,4 @@
+import { connectPortal, platform } from "./platform";
 import { bubbles, tickBubbles, rebuildBubbles } from "./bubbles";
 import { place } from "./tools";
 import { fresh, decode, encode, measure, apply, advance, stages } from "./wash";
@@ -85,6 +86,7 @@ marker.id = "tool-marker";
 marker.hidden = true;
 document.body.append(marker);
 renderer.shadowMap.enabled = !lite;
+renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 reflections(renderer);
 const start = new T.Vector3(0, 1.58, 3.36),
@@ -120,7 +122,23 @@ function unlock() {
     audio.resume();
   }
 }
+let forcedMute = false;
+const host = platform((value) => {
+  forcedMute = value;
+  if (value) audio?.stop();
+  for (const id of ["quiet", "audio"]) {
+    const button = el(id) as HTMLButtonElement;
+    button.disabled = value;
+    button.textContent = value
+      ? "Platform muted"
+      : muted
+        ? "Sound off"
+        : "Sound on";
+  }
+});
+connectPortal(host);
 el("audio").onclick = () => {
+  if (forcedMute) return;
   muted = !muted;
   shop.mute = muted;
   save();
@@ -151,6 +169,7 @@ function resize() {
   );
   el("quality").textContent = lite ? "Quality · Lite" : "Quality · High";
   renderer.setSize(innerWidth, innerHeight);
+  dirty = true;
   camera.aspect = innerWidth / innerHeight;
   camera.fov = focus
     ? Math.max(59, (2 * Math.atan(0.51 / camera.aspect) * 180) / Math.PI)
@@ -260,7 +279,7 @@ function sweep() {
       shop.enabled[1],
     );
     last.copy(hit);
-    if (!muted) audio?.tool(grid.stage, shop.enabled[2]);
+    if (!forcedMute && !muted) audio?.tool(grid.stage, shop.enabled[2]);
     finishStroke();
     return;
   }
@@ -307,7 +326,8 @@ function sweep() {
   last.copy(hit);
 
   const load = Math.min(1, r.volume / 2000);
-  if (r.volume > 0 && !muted) audio?.play(speed, load, r.slurry > 0);
+  if (r.volume > 0 && !forcedMute && !muted)
+    audio?.play(speed, load, r.slurry > 0);
   if (r.volume <= 0) return;
   strokeTime = performance.now();
 
@@ -473,7 +493,11 @@ function board() {
       : "Deliver +" + payout(shop, grid.heavy) + " · Next order"
     : "Resume";
   el("motion").textContent = shop.still ? "Motion · Reduced" : "Motion · Full";
-  el("quiet").textContent = muted ? "Sound off" : "Sound on";
+  el("quiet").textContent = forcedMute
+    ? "Platform muted"
+    : muted
+      ? "Sound off"
+      : "Sound on";
   const list = el("jobs");
   list.hidden = done;
   el("rack").hidden = !done;
@@ -535,6 +559,7 @@ function popup() {
   save();
   release();
   board();
+  host.active(false);
   dialog.showModal();
 }
 el("pause").onclick = popup;
@@ -560,9 +585,25 @@ dialog.oncancel = (e) => {
   e.preventDefault();
   if (!done) dialog.close();
 };
-window.onblur = () => {
+function interrupt() {
+  host.active(false);
+  release();
+  if (completedUntil) {
+    completedUntil = 0;
+    held = focus = false;
+    glow.visible = true;
+    change();
+  }
   if (!dialog.open) popup();
-};
+}
+window.onblur = interrupt;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) interrupt();
+});
+window.addEventListener("pagehide", () => host.active(false));
+window.addEventListener("touchend", () => {
+  if (audio && !forcedMute && !muted) audio.resume();
+});
 window.onkeydown = (e) => {
   if (completedUntil || dialog.open || e.repeat) return;
   if (!focus) keys.add(e.code);
@@ -674,12 +715,13 @@ canvas.onlostpointercapture = (e) => {
     audio?.stop();
   }
 };
+let refreshShadows = true;
 const clock = new T.Clock();
 change();
 if (done) popup();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta());
-  if (dialog.open && !dirty) return;
+  if (document.hidden || (dialog.open && !dirty)) return;
   if (completedUntil && performance.now() >= completedUntil && !dialog.open) {
     completedUntil = 0;
     focus = held = false;
@@ -769,9 +811,14 @@ renderer.setAnimationLoop(() => {
     );
   tickBubbles(clock.elapsedTime, shop.still);
   if (dirty) {
+    refreshShadows = true;
     rebuildBubbles(grid);
     refresh(grid, overlay);
     dirty = false;
   }
+  if (!lite && (focus || renderer.shadowMap.needsUpdate || refreshShadows))
+    renderer.shadowMap.needsUpdate = true;
+  refreshShadows = false;
   renderer.render(scene, camera);
+  host.active(!document.hidden && !dialog.open && !done);
 });
