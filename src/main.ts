@@ -440,7 +440,10 @@ canvas.onpointerdown = (e) => {
       return;
     }
     newContact = true;
-  } else last.y = -1;
+  } else {
+    last.y = -1;
+    audio?.stop();
+  }
 };
 canvas.onpointerenter = canvas.onpointerleave = () => {
   lookOrigin = false;
@@ -462,7 +465,10 @@ canvas.onpointermove = (e) => {
       if (tip(e.clientX, e.clientY)) {
         if (last.y > 0) sweep();
         else last.copy(hit);
-      } else last.y = -1;
+      } else {
+        last.y = -1;
+        audio?.stop();
+      }
     }
   }
   px = e.clientX;

@@ -6,6 +6,7 @@ import type { Job as Grid } from "./wash";
 const pixels = new Uint8Array(128 * 192 * 4);
 const field = new T.DataTexture(pixels, 128, 192);
 field.magFilter = field.minFilter = T.LinearFilter;
+const reacting = { value: false };
 const guide = { value: false };
 // Loosening dirt exposes fibres without deleting the mass the blade must push.
 // Each pass starts at the previous pass's endpoint. Dense piles stay opaque.
@@ -33,6 +34,7 @@ export function visibleSoil(g: Grid, i: number) {
 }
 export function refresh(g: Grid, overlay: boolean) {
   guide.value = overlay;
+  reacting.value = g.stage === 7 || g.stage === 8;
   rebuildRidge(g);
   for (let i = 0; i < g.slurry.length; i++) {
     const s = g.slurry[i];
@@ -89,9 +91,10 @@ export function wetSurface(mat: T.MeshStandardMaterial, rug: boolean) {
       field: { value: field },
       detail: { value: detail },
       guide,
+      reacting,
     });
     shader.fragmentShader =
-      "uniform sampler2D field, detail; uniform bool guide;\n" +
+      "uniform sampler2D field, detail; uniform bool guide, reacting;\n" +
       shader.fragmentShader
         .replace(
           "#include <map_fragment>",
@@ -117,6 +120,7 @@ float bubbles=smoothstep(.25,.83,n.r+.13*n.b);
 vec3 soap=mix(vec3(.37,.19,.074),vec3(.96,.97,.94),smoothstep(.69,.94,suds));
 if(suds<.4)soap=vec3(.86,.9,.92);
 diffuseColor.rgb=mix(diffuseColor.rgb,soap*(.52+.48*bubbles),suds*(.12+.21*bubbles)+.045*smoothstep(.01,.08,suds)*(1.-suds));
+if(reacting)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.46,.028),suds*(.33+.37*n.r));
 wet=clamp(state.g*1.19,0.,1.);
 diffuseColor.rgb*=1.-wet*.34;
 
