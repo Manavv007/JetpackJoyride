@@ -33,7 +33,7 @@ Start with Heavy soil for the nine-step game. Pour the fictional Fizz Acid over 
 
 Every completed step returns the equipment and highlights the next pickup. The progress bar resets for each new step. Each tool requires full coverage. The last patch stays marked and the bar shows 100% before the next pickup. If you exit Focus, press F or tap Focus to return. After a reload, take the indicated tool to continue the saved stage.
 
-One localStorage slot saves the job after an input pause, between steps, on pause and on page exit. Keep using the same URL and browser profile. Browsers can restrict local file storage. If the session-only warning appears, use the HTTP version for persistence. The checkpoint includes the active order, delivery counts, balance, upgrade ownership and settings. The same URL can resume legacy wash saves.
+Outside CrazyGames, one localStorage slot saves the job after an input pause, between steps, on pause and on page exit. Keep using the same URL and browser profile. Browsers can restrict local file storage. If the session-only warning appears, use the HTTP version for persistence. The checkpoint includes the active order, delivery counts, balance, upgrade ownership and settings. The same URL can resume legacy wash saves.
 
 ### Check locally
 
@@ -41,7 +41,7 @@ Run npm run typecheck, npm run lint (formatting), npm test and npm run build. In
 
 ### Scope
 
-No external game assets or services. Procedural geometry and patterns, with seven bundled generated audio loops. The simulation uses a 128 × 192 surface and swept blade events. The visual drain effect is illustrative. This build saves one local job. The portal ZIP requests the official CrazyGames SDK v3. The normal web build stays independent of the SDK. No ads or cloud saves. See [status](STATUS.md).
+No external game assets or services. Procedural geometry and patterns, with seven bundled generated audio loops. The simulation uses a 128 × 192 surface and swept blade events. The visual drain effect is illustrative. This build saves one local job. The portal ZIP requests the official CrazyGames SDK v3. The normal web build stays independent of the SDK. The CrazyGames build uses SDK Data for saves. No ads. See [status](STATUS.md).
 
 ### Phase 2
 

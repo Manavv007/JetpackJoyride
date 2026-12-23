@@ -1,4 +1,4 @@
-import { connectPortal, platform } from "./platform";
+import { storage, connectPortal, platform } from "./platform";
 import { bubbles, tickBubbles, rebuildBubbles } from "./bubbles";
 import { place } from "./tools";
 import { fresh, decode, encode, measure, apply, advance, stages } from "./wash";
@@ -16,9 +16,10 @@ let shop = studio();
 const variant = () => shop.delivered[shop.id] + Number(shop.back);
 const slot = "loom.runner.3";
 let storageOK = true;
+let readFailed = false;
 function restore() {
   try {
-    const raw = localStorage.getItem(slot);
+    const raw = storage().getItem(slot);
     if (raw) {
       const value = JSON.parse(raw);
       if (Array.isArray(value)) return decode(raw);
@@ -42,15 +43,17 @@ function restore() {
       return restored;
     }
   } catch {
+    readFailed = true;
     storageOK = false;
   }
   return fresh(true);
 }
 let timer = 0;
 function save() {
+  if (readFailed) return;
   clearTimeout(timer);
   try {
-    localStorage.setItem(slot, JSON.stringify({ shop, wash: encode(grid) }));
+    storage().setItem(slot, JSON.stringify({ shop, wash: encode(grid) }));
     storageOK = true;
   } catch {
     storageOK = false;

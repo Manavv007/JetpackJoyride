@@ -5,7 +5,11 @@ type Game = {
   settings?: Settings;
   addSettingsChangeListener?: (listener: (settings: Settings) => void) => void;
 };
-type SDK = { init(): Promise<void>; game: Game };
+type SDK = {
+  data?: Pick<Storage, "getItem" | "setItem">;
+  init(): Promise<void>;
+  game: Game;
+};
 declare global {
   interface Window {
     CrazyGames?: { SDK: SDK };
@@ -33,9 +37,9 @@ export function platform(mute: (value: boolean) => void) {
       wanted = value;
       sync();
     },
-    async connect(sdk: SDK) {
+    async connect(sdk: SDK, initialized = false) {
       try {
-        await sdk.init();
+        if (!initialized) await sdk.init();
         game = sdk.game;
         sync();
         const update = (s: Settings) => mute(!!s.muteAudio);
@@ -47,12 +51,40 @@ export function platform(mute: (value: boolean) => void) {
     },
   };
 }
+const portal = !!(
+  typeof document !== "undefined" &&
+  document.querySelector('meta[name="loom-portal"]')
+);
+let ready: SDK | undefined;
+export async function boot() {
+  if (!portal) return;
+  const sdk = await new Promise<SDK | undefined>((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://sdk.crazygames.com/crazygames-sdk-v3.js";
+    const timeout = setTimeout(() => resolve(undefined), 6500);
+    const finish = (sdk?: SDK) => {
+      clearTimeout(timeout);
+      resolve(sdk);
+    };
+    script.onerror = () => finish();
+    script.onload = async () => {
+      try {
+        const sdk = window.CrazyGames?.SDK;
+        if (sdk) await sdk.init();
+        finish(sdk);
+      } catch {
+        finish();
+      }
+    };
+    document.head.append(script);
+  });
+  ready = sdk;
+}
+export function storage() {
+  if (!portal) return localStorage;
+  if (!ready?.data) throw Error("Platform storage unavailable");
+  return ready.data;
+}
 export function connectPortal(adapter: ReturnType<typeof platform>) {
-  if (!document.querySelector('meta[name="loom-portal"]')) return;
-  const script = document.createElement("script");
-  script.src = "https://sdk.crazygames.com/crazygames-sdk-v3.js";
-  script.onload = () => {
-    if (window.CrazyGames) void adapter.connect(window.CrazyGames.SDK);
-  };
-  document.head.append(script);
+  if (ready) void adapter.connect(ready, true);
 }

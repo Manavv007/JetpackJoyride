@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
 import assert from "node:assert/strict";
 const dir = mkdtempSync(join(tmpdir(), "loom-"));
-execFileSync("unzip", ["-q", "release/Loom-6.0-CrazyGames.zip", "-d", dir]);
+execFileSync("unzip", ["-q", "release/Loom-6.0.1-CrazyGames.zip", "-d", dir]);
 const server = createServer((req, res) => {
   if (req.url === "/") {
     res.setHeader("Content-Type", "text/html");
@@ -58,7 +58,7 @@ try {
         contentType: "application/javascript",
         body: `
  window.events=[];
- window.CrazyGames={SDK:{async init(){},game:{
+ window.CrazyGames={SDK:{async init(){},data:{getItem:k=>sessionStorage.getItem(k),setItem:(k,v)=>sessionStorage.setItem(k,v)},game:{
  settings:{muteAudio:true},addSettingsChangeListener(fn){window.update=fn},
  gameplayStart(){events.push("start")},gameplayStop(){events.push("stop")}
  }}};
@@ -101,6 +101,24 @@ try {
         "start",
       ]);
     }
+    assert.equal(
+      await f.evaluate(() => localStorage.getItem("loom.runner.3")),
+      null,
+    );
+    if (!blocked) {
+      const before = await f.textContent("#percent");
+      await p.reload();
+      const fresh = p.frames()[1];
+      await fresh.waitForFunction(
+        () => document.querySelector("#pick")?.style.left,
+      );
+      assert.equal(await fresh.textContent("#percent"), before);
+      assert.ok(
+        await fresh.evaluate(
+          () => sessionStorage.getItem("loom.runner.3").length < 1048576,
+        ),
+      );
+    } else assert.ok(await f.isVisible("#storage"));
     assert.deepEqual(errors, []);
     await p.close();
   }
