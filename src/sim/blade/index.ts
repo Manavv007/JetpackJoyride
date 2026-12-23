@@ -37,7 +37,7 @@ export function stepBlade(g: Grid, s: Stroke, tmp: Int32Array, r: Result) {
         const lo = Math.max(0, Math.ceil(axis - b - 0.5));
         const hi = Math.min(w - 1, Math.floor(axis + b - 0.5));
         for (let i = lo; i <= hi; i++)
-          if (active[j * w + i]) tmp[count++] = j * w + i;
+          if (g.bound || active[j * w + i]) tmp[count++] = j * w + i;
       }
     } else {
       const ex = Math.abs(ny) * b + 1,
@@ -85,14 +85,20 @@ export function stepBlade(g: Grid, s: Stroke, tmp: Int32Array, r: Result) {
           r.volume += freed;
           continue;
         }
-        // Forward sweeps shed runoff at curved edges. Retain lateral spills.
+        // The floor beside a shaped rug carries runoff toward the same drain.
         if (!straight && c < h && (a < 0 || a >= w || c < 0 || !active[q])) {
           r.volume += freed;
           continue;
         }
       }
       r.volume += slurry[p];
-      if (a < 0 || a >= w || c < 0 || c >= h || !active[q]) {
+      if (
+        a < 0 ||
+        a >= w ||
+        c < 0 ||
+        c >= h ||
+        (!(straight && g.bound) && !active[q])
+      ) {
         r.water += water[p];
         r.slurry += slurry[p];
       } else {
@@ -121,7 +127,7 @@ export function contactStart(g: Grid, x: number, y: number, halfWidth: number) {
       i++
     ) {
       const p = j * g.w + i;
-      if (g.active[p] && (g.slurry[p] > 0 || g.bound?.[p])) {
+      if (g.slurry[p] > 0 || g.bound?.[p]) {
         start = Math.min(start, j);
         break;
       }

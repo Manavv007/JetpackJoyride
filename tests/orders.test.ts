@@ -61,3 +61,30 @@ test("delivery ledger, optional upgrades and heirloom", () => {
   expect(saved.credits).toBe(325);
   expect(saved.delivered[5]).toBe(1);
 });
+
+test.each([2, 4])(
+  "runoff outside shape %i still needs to reach the drain",
+  (id) => {
+    const g = fresh(false, id);
+    g.stage = 3;
+    const tmp = scratch(g),
+      r = result();
+    const s = {
+      x0: 64,
+      x: 64,
+      y0: 0,
+      y: 150,
+      nx: 0,
+      ny: 1,
+      halfWidth: 64,
+      dt: 0.03,
+      contact: true,
+    };
+    stepBlade(g, s, tmp, r);
+    expect(r.slurry).toBe(0);
+    expect(measure(g).percent).toBe(0);
+    expect(g.slurry.some((v, i) => !g.active[i] && v > 0)).toBe(true);
+    stepBlade(g, { ...s, y0: 150, y: 193 }, tmp, r);
+    expect(r.slurry).toBeGreaterThan(0);
+  },
+);
