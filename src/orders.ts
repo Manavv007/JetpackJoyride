@@ -61,6 +61,7 @@ export function studio() {
     owned: [false, false, false],
     enabled: [false, false, false],
     mute: false,
+    sensitivity: 100,
     still: false,
     lite: false,
   };

@@ -351,3 +351,34 @@ button:disabled {
 #rack h2 {
   margin: 8px 0;
 }
+.looking #aim {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 6px;
+  height: 6px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #132326aa;
+  pointer-events: none;
+}
+#mouse-setting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  margin-top: 10px;
+}
+#sensitivity {
+  flex: 1;
+  min-width: 65px;
+  height: 32px;
+  accent-color: #ffbf58;
+  touch-action: none;
+}
+#speed {
+  width: 42px;
+  text-align: right;
+  color: #ffbf58;
+}

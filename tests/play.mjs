@@ -113,7 +113,8 @@ try {
       if (stage === 0) {
         await press("#mode");
         assert.equal(await page.isVisible("#stick"), touch);
-        await press("#mode");
+        if (touch) await press("#mode");
+        else await page.keyboard.press("f");
         assert.equal(await page.textContent("#percent"), "0%");
         await press("#pause");
         await press("#again");

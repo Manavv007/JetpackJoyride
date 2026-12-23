@@ -76,6 +76,7 @@ const pick = el("pick"),
   dialog = document.querySelector("dialog")!,
   hint = document.querySelector("footer")!;
 let lite = new URLSearchParams(location.search).get("quality") === "lite";
+const finePointer = matchMedia("(any-pointer: fine)");
 const renderer = new T.WebGLRenderer({ antialias: true });
 const canvas = renderer.domElement;
 document.body.prepend(canvas);
@@ -324,9 +325,29 @@ function progress(n: number) {
   el("percent").textContent = n + "%";
   document.querySelector("i")!.style.width = n + "%";
 }
-let lookOrigin = false;
+import { mouseLook } from "./look";
+const speedControl = el("sensitivity") as HTMLInputElement;
+shop.sensitivity ??= 100;
+speedControl.value = String(shop.sensitivity);
+el("speed").textContent = speedControl.value + "%";
+speedControl.oninput = () => {
+  shop.sensitivity = Number(speedControl.value);
+  el("speed").textContent = speedControl.value + "%";
+  queueSave();
+};
+function rotate(dx: number, dy: number, scale: number) {
+  yaw -= dx * scale;
+  pitch = clamp(pitch + dy * scale, -0.85, 1.48);
+  view();
+}
+const look = mouseLook(
+  canvas,
+  () => !focus && !done && !dialog.open && !completedUntil,
+  (dx, dy) => rotate(dx, dy, (0.004 * shop.sensitivity) / 100),
+);
+
 function release() {
-  lookOrigin = false;
+  look.release();
   last.y = -1;
   for (const id of [drag, joy]) {
     if (id < 0) continue;
@@ -402,9 +423,10 @@ el("soil").onclick = () => {
   change();
   save();
 };
-mode.onclick = () => {
+mode.onclick = (event) => {
   focus = !focus;
   change();
+  if (!focus && (event as PointerEvent).pointerType === "mouse") look.request();
 };
 function loadOrder(heavy: boolean) {
   grid = fresh(heavy, shop.id, variant());
@@ -545,8 +567,23 @@ window.onkeydown = (e) => {
   if (completedUntil || dialog.open || e.repeat) return;
   if (!focus) keys.add(e.code);
   if (e.code === "KeyE") take();
-  if (e.code === "KeyF" && held) mode.click();
-  if (e.code === "Escape") popup();
+  if (e.code === "KeyF" && held) {
+    mode.click();
+    if (!focus) look.request();
+  }
+  if (
+    !focus &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    ["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)
+  )
+    look.request();
+  if (e.code === "KeyP") popup();
+  if (e.code === "Escape" && !look.locked()) {
+    e.preventDefault();
+    popup();
+  }
   if (e.code === "KeyG") {
     overlay = !overlay;
     dirty = true;
@@ -569,14 +606,14 @@ stick.onlostpointercapture = () => {
   jx = jy = 0;
 };
 canvas.onpointerdown = (e) => {
-  if (completedUntil) return;
-  if (
-    drag !== -1 ||
-    dialog.open ||
-    e.button !== 0 ||
-    (!focus && e.pointerType === "mouse")
-  )
+  if (!focus && e.pointerType === "mouse" && e.button === 0) {
+    if (look.locked()) {
+      if (held) mode.click();
+      else take();
+    } else look.request();
     return;
+  }
+  if (completedUntil || drag !== -1 || dialog.open || e.button !== 0) return;
   drag = e.pointerId;
   canvas.setPointerCapture(drag);
   px = e.clientX;
@@ -593,20 +630,15 @@ canvas.onpointerdown = (e) => {
     audio?.stop();
   }
 };
-canvas.onpointerenter = canvas.onpointerleave = () => {
-  lookOrigin = false;
-};
 canvas.onpointermove = (e) => {
-  if (dialog.open || done) return;
+  if (dialog.open || done || look.locked()) return;
   if (!focus) {
-    const mouse = e.pointerType === "mouse";
-    if (!mouse && drag !== e.pointerId) return;
-    if (!mouse || lookOrigin) {
-      yaw -= (e.clientX - px) * 0.004;
-      pitch = clamp(pitch + (e.clientY - py) * 0.004, -0.85, 1.48);
-      view();
+    if (e.pointerType === "mouse") {
+      look.hover(e);
+      return;
     }
-    lookOrigin = mouse;
+    if (drag !== e.pointerId) return;
+    rotate(e.clientX - px, e.clientY - py, 0.004);
   } else {
     if (drag !== -1 && drag !== e.pointerId) return;
     if (drag === e.pointerId && held) {
@@ -660,6 +692,10 @@ renderer.setAnimationLoop(() => {
       m.visible = m.position.z > -1.75;
     }
   if (!focus && !dialog.open) {
+    yaw +=
+      (Number(keys.has("ArrowLeft")) - Number(keys.has("ArrowRight"))) *
+      dt *
+      2.5;
     const x = Number(keys.has("KeyD")) - Number(keys.has("KeyA")) + jx,
       z = Number(keys.has("KeyS")) - Number(keys.has("KeyW")) + jy;
     const speed = (dt * 2.2) / Math.max(1, Math.hypot(x, z));
@@ -718,6 +754,14 @@ renderer.setAnimationLoop(() => {
     active.root.rotation.x = grid.stage === 3 ? 1.12 : 0;
     active.spray.visible = drag !== -1;
     if (!shop.still && drag !== -1) active.rotor.rotation.y += dt * 17;
+  }
+  if (
+    !focus &&
+    !dialog.open &&
+    (look.locked() || finePointer.matches) &&
+    (held || player.distanceTo(dock) < 3.25)
+  ) {
+    hint.textContent = look.prompt() + (held ? " · F to clean" : "");
   }
   if (target.visible)
     target.scale.setScalar(

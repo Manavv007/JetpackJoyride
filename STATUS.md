@@ -65,3 +65,9 @@ Loom 5.0 builds on 3.5 with six jobs and a shared saved account on this device. 
 47 Vitest tests including full mask coverage on each rug and repeat, exact drainage and restore, purchases and payment. TypeScript, formatting and production build checked. Use CHROME with npm run smoke for mouse and emulated touch, REPEAT=1 for a silent reduced-motion repeat, and node tests/studio.mjs with GAME_URL for checkpoint and payment tests. The latter seeds finished surfaces to isolate delivery. Physical phones, real hardware performance and portal testing remain in Phase 6.
 
 Browser verification used Chromium software rendering. Mouse and emulated touch completed the default wash. Checkpoint tests paid 120, 105 and 120 credits, purchased the wide blade, reloaded preferences and balance, then paid 300 credits for both heirloom faces. A partial stroke on the scalloped repeat exposed early drain credit. Both shaped rugs now retain tile runoff until it crosses the drain.
+
+## 5.1 · Continuous mouse look
+
+In Walk, a click on the studio or WASD requests Pointer Lock. Relative mouse travel controls yaw and pitch once per mouse event. Focus, Orders and loss of focus release capture. Esc restores the cursor and P opens Orders. Shift allows repositioning and horizontal arrow keys allow continuous yaw even in an embed without lock permission. Sensitivity is stored with the wash. Touch retains drag controls.
+
+Chromium checked real pointer lock, a fixed-coordinate synthetic movement sequence over 360 degrees and back, focus and menu transitions, saved sensitivity and forced lock denial. The test uses the projected tool marker to detect changes to the camera. Hardware mouse feel and portal iframe permissions require host testing.

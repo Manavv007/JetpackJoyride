@@ -1,14 +1,14 @@
 # Loom · Wash Bay 01
 
-Phase 5 prototype for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
+Phase 5.1 prototype for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
 
 ### Play locally
 
 Use Node.js 24. Run `npm ci` and `npm run dev` from the repository root. Open the local URL printed by Vite. For a static build run `npm run build` and serve dist over HTTP.
 
-- Walk with WASD or the touch pad. Move the mouse freely to turn, or drag on touchscreens. Take the highlighted tool with E or tap its label.
+- Walk with WASD or the touch pad. Click the studio floor once or press a movement key to engage continuous mouse look. Turn without holding a button. Esc frees the cursor and P opens Orders. The mouse sensitivity slider in Orders saves a speed from 25% to 200%. When pointer lock is unavailable, hold Shift while repositioning the cursor, or turn with the left and right arrow keys. Drag to look on touchscreens. Take the highlighted tool with E or tap its label.
 - Precision view opens automatically. Drag from just below the near fringe up past the far edge. Release before starting the next pass. Overlap your passes. The percentage shows progress for the current step. During squeegeeing it tracks mud pushed toward the drain. Sweep missed patches toward the drain.
-- F or the lower right button switches between walking and precision. Only Focus accepts cleaning strokes. Walk puts the blade away. Switching cancels any held stroke. Escape pauses. G toggles a grid overlay for debugging.
+- F or the lower right button switches between walking and precision. Only Focus accepts cleaning strokes. Walk puts the blade away. Switching cancels any held stroke. Escape pauses when the mouse is already free. G toggles a grid overlay for debugging.
 - Rub back and forth to loosen embedded dirt. Partial strokes leave ridges that must reach the far drain. A ring marks remaining patches in the last 5%. Even a single speck stays marked until it reaches the drain.
 
 ### Studio orders
@@ -37,7 +37,7 @@ One localStorage slot saves the job after an input pause, between steps, on paus
 
 ### Check locally
 
-Run npm run typecheck, npm run lint (formatting), npm test and npm run build. Install the test browser with npx playwright-core install chromium or point CHROME at an existing executable. Run npm run smoke to exercise the production build with mouse and touch emulation. The test captures studio.png and stage screenshots locally.
+Run npm run typecheck, npm run lint (formatting), npm test and npm run build. Install the test browser with npx playwright-core install chromium or point CHROME at an existing executable. With the dev server running, use node tests/camera.mjs to check pointer lock and the fallback. Run npm run smoke to exercise the production build with mouse and touch emulation. The test captures studio.png and stage screenshots locally.
 
 ### Scope
 
@@ -47,4 +47,4 @@ No external game assets or services. Procedural geometry and patterns, with seve
 
 Use Pause → Quality to switch between High and Lite. Lite caps the drawing buffer and disables dynamic shadows. Append `?quality=lite` to start in Lite. The blade transports slurry on the CPU. A 128 × 192 texture carries the dirt and water fields to the GPU. Procedural shading, a deforming foam crest and synthetic scrape, wash and drain layers respond to movement.
 
-After building, install Chromium and FFmpeg with `npx playwright-core install chromium ffmpeg`. Run `npm run capture` for a silent browser recording in captures/ using the heavy-soil smoke test in Lite mode. Run npm run smoke with GAME_URL set to a file URL to check a standalone export.
+After building, install Chromium and FFmpeg with `npx playwright-core install chromium ffmpeg`. Run `npm run capture` for a silent browser recording in captures/ using the heavy-soil smoke test in Lite mode. With the dev server running, use node tests/camera.mjs to check pointer lock and the fallback. Run npm run smoke with GAME_URL set to a file URL to check a standalone export.
