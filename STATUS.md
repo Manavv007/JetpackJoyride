@@ -97,3 +97,7 @@ New saves start at the counter. Eight recurring customers bring the existing 26 
 ## 7.1 · Room visits and studio overview
 
 Use T or the room shortcut to pause the active job and visit the other room. Studio opens a visual overview with profit, order and goodwill cards, pickup slots and an expandable sales breakdown. During a wash, Call selects a shelf order and E settles it at the counter without replacing the active contract. The side visit lasts until returning or reloading. Run tests/travel.mjs with CHROME and GAME_URL set for the browser regression test.
+
+## 7.2 · Customer queue
+
+Two waiting customers remain in the shop behind the person being served. T during washing enables new quotes, bookings and pickup service. The three future contracts are saved independently from the active wash and collection shelf. Accepted quotes become payable only on handover. Customer arrivals are simulated during play, with no offline timers or waiting penalties.

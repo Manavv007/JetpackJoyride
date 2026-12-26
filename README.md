@@ -1,6 +1,6 @@
 # Loom · Wash Bay 01
 
-Loom 7.1 release candidate for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
+Loom 7.2 release candidate for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
 
 ### Play locally
 
@@ -12,6 +12,8 @@ Use Node.js 24. Run `npm ci` and `npm run dev` from the repository root. Open th
 - Rub back and forth to loosen embedded dirt. Partial strokes leave ridges that must reach the far drain. A ring marks remaining patches in the last 5%. Even a single speck stays marked until it reaches the drain.
 
 ### Running the shop
+
+Two customers wait behind the counter guest with their rugs. During cleaning, use T and E to negotiate another booking. Accept up to three future jobs, separately from the three pickup spaces. The Studio overview shows their order and contract values. After storing the current job, select Start to unroll the oldest reservation. When pickup storage is full, settle a pickup first. The booking queue and counteroffer persist on reload.
 
 Use **T** or the top room button to visit the other room and return. Studio → Overview displays the current job and pickup slots. Choose Call on a stored ticket during a wash, then E to hand it back. T postpones pickup. Reload resumes the main task.
 

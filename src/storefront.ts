@@ -232,6 +232,98 @@ export function boutique() {
   }
   for (let i = 0; i < 3; i++)
     oval(guest, 0, 1.29 - 0.088 * i, 0.185, 0.011, 0.011, 0.011, brass);
+  // Keep the waiting line behind the counter, clear of the player's walkway.
+  const line = [-1, 1].map((side, i) => {
+    const person = guest.clone(true);
+    room.add(person);
+    const cloth: T.MeshStandardMaterial[] = [],
+      complexion: T.MeshStandardMaterial[] = [];
+    person.traverse((m) => {
+      if (!(m instanceof T.Mesh)) return;
+      const c = m.material.color.getHex();
+      if (c === skin || c === teal) {
+        m.material = m.material.clone();
+        (c === skin ? complexion : cloth).push(m.material);
+      }
+    });
+    const parcel = bundle(person);
+    parcel.g.scale.setScalar(0.52);
+    parcel.g.position.set(0, 1.27, 0.23);
+    parcel.g.rotation.z = side * 0.23;
+    for (const sign of [-1, 1]) {
+      const height = 1.23 + sign * side * 0.05;
+      const arm = oval(
+        person,
+        sign * 0.247,
+        height - 0.113,
+        0.164,
+        0.064,
+        0.197,
+        0.068,
+        teal,
+      );
+      arm.rotation.x = 0.83;
+      cloth.push(arm.material);
+      complexion.push(
+        oval(person, sign * 0.236, height, 0.307, 0.056, 0.071, 0.052, skin)
+          .material,
+      );
+      for (let j = 0; j < 3; j++)
+        complexion.push(
+          oval(
+            person,
+            sign * (0.208 + 0.026 * j),
+            height + 0.046,
+            0.31,
+            0.015,
+            0.04,
+            0.018,
+            skin,
+          ).material,
+        );
+    }
+    const faceGroup = person.children[0];
+    let last = -1,
+      joined = 0;
+    return (visit: number, id: number, time: number, still: boolean) => {
+      const n = visit % 8;
+      if (visit !== last) {
+        joined = last < 0 ? time - 1 : time;
+        last = visit;
+        cloth.forEach((m) =>
+          m.color.setHex(
+            [
+              0xc35730, 0x394467, 0x146268, 0xcc8633, 0x81394f, 0x303b44,
+              0x447045, 0x546da3,
+            ][n],
+          ),
+        );
+        complexion.forEach((m) =>
+          m.color.setHex(
+            [
+              0xbc7046, 0x804633, 0xd39671, 0xdca275, 0xb66949, 0x774130,
+              0xa95e39, 0xe6b08a,
+            ][n],
+          ),
+        );
+        faceGroup.children[head.children.indexOf(specs)].visible = n % 3 !== 0;
+        faceGroup.children[head.children.indexOf(bun)].visible = n % 2 === 0;
+        parcel.body.material.color.set(orders[id].ink);
+        person.scale.y = 0.99 + 0.038 * (n % 3);
+      }
+      const sway = still ? 0 : Math.sin(time * 1.65 + i * 3);
+      const entering = still ? 0 : Math.max(0, 1 - (time - joined) * 1.4);
+      person.position.set(
+        side * (0.98 + 0.028 * sway + 0.38 * entering),
+        0.045,
+        -2.01 - i * 0.46 - entering * 0.91,
+      );
+      person.rotation.y = -side * 0.38;
+      faceGroup.rotation.y = sway * 0.18;
+      faceGroup.rotation.x = 0.04 * sway;
+    };
+  });
+  let lobbyTime = 0;
   let previous = "",
     age = 0;
   return {
@@ -239,6 +331,17 @@ export function boutique() {
     tick(book: Book, id: number, dt: number, still: boolean, vacant = false) {
       const p = book.phase,
         who = book.visit % 8;
+      lobbyTime += dt;
+      const offset = book.visit > book.sequence ? 2 : 1;
+      for (let i = 0; i < 2; i++) {
+        const v = book.sequence + offset + i;
+        line[v % 2](
+          v,
+          (book.nextRug + offset + i) % orders.length,
+          lobbyTime,
+          still,
+        );
+      }
       if (previous !== p + who) {
         previous = p + who;
         age = 0;
@@ -262,7 +365,10 @@ export function boutique() {
       }
       age += dt;
       const leaving = p === "lost" || p === "paid",
-        arriving = p === "visit" || p === "pickup";
+        arriving =
+          p === "visit" ||
+          p === "pickup" ||
+          (p === "quote" && book.visit > book.sequence);
       const f = still
         ? leaving
           ? 1
@@ -274,11 +380,11 @@ export function boutique() {
             : 0;
       guest.visible = !vacant && p !== "store" && p !== "stored" && f < 1;
       guest.position.set(
-        -f * 1.65,
+        leaving ? -f * 1.8 : f * (who % 2 ? 1 : -1) * 0.98,
         0.08 + (still ? 0 : Math.sin(age * 12) * f * 0.032),
-        -1.36 - f * 1.8,
+        -1.36 - f * (leaving ? 1.8 : 0.7 + (who % 2) * 0.46),
       );
-      guest.rotation.y = leaving ? -2.44 : 0.7 * f;
+      guest.rotation.y = leaving ? -2.44 : (who % 2 ? -0.63 : 0.63) * f;
       legs.forEach(
         (m, i) => (m.rotation.x = (i ? 1 : -1) * Math.sin(age * 10) * f),
       );

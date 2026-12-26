@@ -61,6 +61,14 @@ export function business() {
     visit: 0,
     sequence: 0,
     nextRug: -1,
+    waiting: [] as {
+      id: number;
+      visit: number;
+      price: number;
+      bonus: number;
+      heavy: boolean;
+    }[],
+    bargaining: false,
     shelf: [] as {
       visit: number;
       id: number;
@@ -177,5 +185,47 @@ export function collect(b: Book, i: number) {
   b.price = t.price;
   b.bonus = t.bonus;
   b.phase = "pickup";
+  return t;
+}
+
+// Book intake independently of the contract on the wash floor.
+export function prospect(b: Book) {
+  const id = (b.nextRug + 1) % orders.length;
+  const customer = {
+    ...b,
+    visit: b.sequence + 1,
+    phase: (b.bargaining ? "counter" : "quote") as Phase,
+    price: 0,
+    bonus: 0,
+  };
+  return { id, customer, terms: offer(customer, id, orders[id].heavy) };
+}
+export function reserve(b: Book, choice: Parameters<typeof bid>[2]) {
+  if (b.waiting.length >= 3) return;
+  const { id, customer, terms } = prospect(b);
+  bid(customer, terms, choice);
+  b.bargaining = customer.phase === "counter";
+  if (customer.phase === "signed" || customer.phase === "lost") {
+    b.sequence = customer.visit;
+    b.nextRug = id;
+    b.lost = customer.lost;
+    if (customer.phase === "signed")
+      b.waiting.push({
+        id,
+        heavy: orders[id].heavy,
+        visit: customer.visit,
+        price: customer.price,
+        bonus: customer.bonus,
+      });
+  }
+  return customer;
+}
+export function startReserved(b: Book) {
+  if (!b.waiting.length || b.shelf.length >= 3) return;
+  const t = b.waiting.shift()!;
+  b.visit = t.visit;
+  b.price = t.price;
+  b.bonus = t.bonus;
+  b.phase = "unroll";
   return t;
 }

@@ -816,3 +816,39 @@ kbd {
     height: 26px;
   }
 }
+.booked {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  background: #0b2225;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 12px;
+}
+.booked > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.booked img {
+  height: 41px;
+}
+.booked span {
+  display: block;
+  font-size: 11px;
+}
+#travel:not([data-queue=""])::after {
+  content: attr(data-queue);
+  background: #19373a;
+  color: #ffda91;
+  padding: 4px 7px;
+  font-size: 11px;
+  border-radius: 9px;
+}
+@media (max-width: 780px) {
+  #travel::after {
+    display: none;
+  }
+}

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
 import assert from "node:assert/strict";
 const dir = mkdtempSync(join(tmpdir(), "loom-"));
-execFileSync("unzip", ["-q", "release/Loom-7.1-CrazyGames.zip", "-d", dir]);
+execFileSync("unzip", ["-q", "release/Loom-7.2-CrazyGames.zip", "-d", dir]);
 const server = createServer((req, res) => {
   if (req.url === "/") {
     res.setHeader("Content-Type", "text/html");

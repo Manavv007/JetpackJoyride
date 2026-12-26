@@ -17,6 +17,10 @@ try {
   await p.click("#again");
   await p.keyboard.press("t");
   await p.click("#pick");
+  if (process.env.LOBBY) {
+    await p.waitForTimeout(1900);
+    await p.screenshot({ path: process.env.LOBBY });
+  }
   await p.click("#talk .best");
   await p.click("#talk button");
   await p.click("#pick");
@@ -26,9 +30,11 @@ try {
   await p.addInitScript(() => {
     const k = "loom.runner.3",
       s = JSON.parse(localStorage.getItem(k));
+    if (sessionStorage.seeded) return;
+    sessionStorage.seeded = "yes";
     s.shop.book.shelf.push({
       id: 1,
-      visit: 1,
+      visit: 7,
       price: 130,
       bonus: 2,
       heavy: false,
@@ -48,6 +54,13 @@ try {
   await p.click("#jump");
   await p.waitForSelector("#front");
   await p.click("#pick");
+  if (process.env.LOBBY) {
+    await p.waitForTimeout(1900);
+    await p.screenshot({ path: process.env.LOBBY });
+  }
+  await p.click("#talk .best");
+  await p.click("#pause");
+  await p.waitForSelector(".booked");
   await p.click(".slots button");
   await p.waitForFunction(() =>
     document.querySelector("#pick").textContent.includes("Return rug"),
@@ -65,6 +78,11 @@ try {
   assert.equal(before, await p.textContent("#percent"));
   assert.match(await p.textContent("#mode"), /Walk/);
   assert.equal(await p.isVisible("#pick"), false);
+  await p.reload();
+  await p.click("#pause");
+  await p.waitForSelector(".booked");
+  assert.match(await p.textContent(".booked"), /Midnight Garden/);
+  assert.equal(await p.textContent("#percent"), before);
   assert.deepEqual(errors, []);
   console.log("Round trip OK", before);
 } finally {

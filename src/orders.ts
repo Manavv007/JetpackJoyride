@@ -148,6 +148,8 @@ export const upgrades = [
 export const deliveries = (s: Studio) => s.delivered.reduce((a, b) => a + b, 0);
 export function migrate(s: Studio) {
   s.book ??= { ...business(), phase: "free" };
+  s.book.waiting ??= [];
+  s.book.bargaining ??= false;
   if (
     !Array.isArray(s.delivered) ||
     ![6, orders.length].includes(s.delivered.length) ||

@@ -1,4 +1,4 @@
-import { shelfSale } from "../src/business";
+import { shelfSale, reserve, prospect, startReserved } from "../src/business";
 import { test, expect } from "vitest";
 import { business, bid, stock, collect, settle, offer } from "../src/business";
 import { orders } from "../src/orders";
@@ -66,4 +66,39 @@ test("counter pickup preserves a live wash contract", () => {
     reputation: 2,
     shelf: [],
   });
+});
+test("new bookings survive a reload and keep agreed rates in arrival order", () => {
+  const b = business();
+  b.phase = "wash";
+  b.nextRug = 0;
+  b.price = 149;
+  for (let i = 0; i < 3; i++) reserve(b, i === 1 ? "community" : "fair");
+  expect(b.price).toBe(149);
+  expect(b.phase).toBe("wash");
+  expect(b.waiting.map((t) => t.id)).toEqual([1, 2, 3]);
+  expect(reserve(b, "premium")).toBeUndefined();
+  const saved = JSON.parse(JSON.stringify(b));
+  for (const t of b.waiting) {
+    expect(startReserved(saved)).toEqual(t);
+    expect(saved.price).toBe(t.price);
+    expect(saved.visit).toBe(t.visit);
+    expect(saved.phase).toBe("unroll");
+  }
+  expect(saved.cash).toBe(0);
+  expect(prospect(saved).id).toBe(4);
+});
+test("counteroffers keep their place and a rejection moves the line", () => {
+  const b = business();
+  b.nextRug = 0;
+  for (let seed = 0; seed < 500; seed++) {
+    b.seed = seed;
+    const t = prospect(b).terms;
+    if (t.roll >= t.chance + 7 && t.roll < t.chance + 32) break;
+  }
+  reserve(b, "premium");
+  expect(b.bargaining).toBe(true);
+  reserve(b, "insist");
+  expect(b.lost).toBe(1);
+  expect(b.waiting).toEqual([]);
+  expect(prospect(b).id).toBe(2);
 });

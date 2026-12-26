@@ -1,6 +1,9 @@
 import { boutique, rollSheet } from "./storefront";
 import {
   clients,
+  prospect,
+  reserve,
+  startReserved,
   stock,
   collect,
   offer,
@@ -377,7 +380,7 @@ speedControl.oninput = () => {
   queueSave();
 };
 function rotate(dx: number, dy: number, scale: number) {
-  if (!away && !inBay() && !walking()) return;
+  if (deskOpen || (!away && !inBay() && !walking())) return;
   yaw -= dx * scale;
   pitch = clamp(pitch + dy * scale, -0.85, 1.48);
   view();
@@ -385,6 +388,7 @@ function rotate(dx: number, dy: number, scale: number) {
 const look = mouseLook(
   canvas,
   () =>
+    !deskOpen &&
     (away || inBay() || walking()) &&
     !focus &&
     !done &&
@@ -455,6 +459,7 @@ function change() {
 }
 function take() {
   if (away) {
+    if (deskOpen) return;
     if (caller) {
       const net = shelfSale(book, caller.visit);
       if (net) {
@@ -462,6 +467,7 @@ function take() {
         shop.delivered[caller.id]++;
       }
       caller = undefined;
+      deskMessage = "Collected · +" + net + " cr";
       save();
       front.innerHTML =
         "<small>ORDER COLLECTED</small>+" +
@@ -471,8 +477,12 @@ function take() {
         " cr balance";
       return;
     }
+    if (workplace()) {
+      greet();
+      return;
+    }
     popup();
-    if (!workplace()) el("equipment").click();
+    el("equipment").click();
     return;
   }
   if (!inBay()) {
@@ -736,6 +746,7 @@ el("again").onclick = () => {
     return;
   }
   deliver(shop, grid.heavy);
+  if (!shop.back && beginBooking()) return;
   loadOrder(shop.back ? false : orders[shop.id].heavy);
 };
 dialog.oncancel = (e) => {
@@ -919,12 +930,15 @@ function enter(phase: Phase) {
   save();
 }
 function nextVisitor() {
+  if (beginBooking()) return;
+  const resumeCounter = book.bargaining;
+  book.bargaining = false;
   book.visit = ++book.sequence;
   book.price = book.bonus = 0;
   shop.id = (book.nextRug + 1) % orders.length;
   shop.back = shop.frontHeavy = false;
   loadOrder(orders[shop.id].heavy);
-  enter("visit");
+  enter(resumeCounter ? "counter" : "visit");
 }
 function layout() {
   locationUI();
@@ -1039,7 +1053,7 @@ function layout() {
       "Customer left · No charge",
       "“I’ll have to try somewhere else. Thanks anyway.”",
     );
-    action("Welcome next customer", "", nextVisitor);
+    action(nextLabel("Welcome next customer"), "", nextVisitor);
   } else if (p === "signed") {
     card(
       "Agreed · " + book.price + " cr · " + profit(book.price),
@@ -1061,7 +1075,7 @@ function layout() {
     );
     if (book.shelf.length < 3)
       action(
-        "Serve next customer",
+        nextLabel("Serve next customer"),
         3 - book.shelf.length + " shelf spaces free",
         nextVisitor,
       );
@@ -1081,7 +1095,7 @@ function layout() {
         book.paid +
         " shop deliveries",
     );
-    action("Welcome next customer", "", nextVisitor);
+    action(nextLabel("Welcome next customer"), "", nextVisitor);
   }
   if (["paid", "lost", "stored"].includes(p)) {
     const a = talk.querySelector("article")!;
@@ -1201,12 +1215,111 @@ function retail(dt: number) {
 }
 el("career").onclick = () => {
   if (book.phase === "free") {
+    if (beginBooking()) return;
     loadOrder(orders[shop.id].heavy);
     enter("visit");
   } else if (book.phase === "visit") enter("free");
 };
 
 const travel = el("travel");
+let deskOpen = false,
+  deskMessage = "";
+function beginBooking() {
+  const t = startReserved(book);
+  if (!t) return false;
+  shop.id = t.id;
+  shop.back = shop.frontHeavy = false;
+  loadOrder(t.heavy);
+  enter("unroll");
+  return true;
+}
+function nextLabel(normal: string) {
+  const t = book.waiting[0];
+  return t ? "Start " + orders[t.id].name + " · " + t.price + " cr" : normal;
+}
+function greet() {
+  release();
+  deskOpen = true;
+  const { terms: o, id } = prospect(book),
+    [name, job, line] = o.customer;
+  const full = book.waiting.length === 3,
+    counter = book.bargaining;
+  talk.hidden = false;
+  pick.hidden = hint.hidden = stick.hidden = true;
+  talk.innerHTML =
+    '<img alt="" src="' +
+    previews[id] +
+    '"><small>' +
+    name +
+    " · " +
+    job +
+    " &nbsp; / &nbsp; " +
+    book.waiting.length +
+    " of 3 booked</small>" +
+    orders[id].name +
+    " · " +
+    (orders[id].heavy ? "Deep clean" : "Standard") +
+    " · " +
+    o.supplies +
+    " cr supplies<p>" +
+    (full
+      ? "“I can wait until the next space opens.”"
+      : counter
+        ? "“Could we agree on " + o.counter + " credits?”"
+        : "“" + line + "”") +
+    "</p><article></article>";
+  const add = (
+    label: string,
+    sub: string,
+    choice?: Parameters<typeof reserve>[1],
+  ) => {
+    const button = document.createElement("button");
+    button.innerHTML = label + "<span>" + sub + "</span>";
+    button.classList.toggle("best", choice === "fair" || choice === "counter");
+    button.onclick = () => {
+      if (choice) {
+        const result = reserve(book, choice);
+        if (result?.phase === "counter") {
+          save();
+          greet();
+          return;
+        }
+        deskMessage =
+          result?.phase === "signed"
+            ? name + " booked · " + result.price + " cr"
+            : name + " declined the quote";
+        save();
+      }
+      deskOpen = false;
+      talk.hidden = true;
+      hint.hidden = false;
+      stick.hidden = !navigator.maxTouchPoints;
+      locationUI();
+    };
+    talk.querySelector("article")!.append(button);
+  };
+  if (!full) {
+    const profit = (n: number) => "+" + (n - o.supplies) + " cr profit";
+    add(
+      (counter ? "Hold" : "Premium") + " · " + o.premium,
+      profit(o.premium) +
+        (counter ? " · Risky" : " · " + o.chance + "% accept"),
+      counter ? "insist" : "premium",
+    );
+    add(
+      counter ? "Accept · " + o.counter : "Fair · " + o.fair,
+      profit(counter ? o.counter : o.fair) + " · Guaranteed",
+      counter ? "counter" : "fair",
+    );
+    add(
+      "Community · " + o.community,
+      profit(o.community) + " · +4 goodwill",
+      "community",
+    );
+  }
+  add("Wait here", "Keep my place");
+}
+
 let away = false;
 let caller: (typeof book.shelf)[number] | undefined;
 let origin: {
@@ -1227,9 +1340,13 @@ function locationUI() {
     "</svg>" +
     destination +
     "<kbd>T</kbd>";
+  travel.dataset.queue =
+    workplace() && !away ? book.waiting.length + " / 3" : "";
   travel.setAttribute("aria-label", "Go to " + destination);
 }
 function commute() {
+  deskOpen = false;
+  deskMessage = "";
   caller = undefined;
   if (dialog.open) dialog.close();
   release();
@@ -1329,10 +1446,34 @@ function excursion(dt: number) {
       host.active(!dialog.open && !document.hidden);
       return;
     }
-    store.tick(book, shop.id, dt, shop.still, true);
+    const { customer, id, terms } = prospect(book);
+    if (deskOpen) {
+      pick.hidden = true;
+      camera.position.set(0, 1.5, 0.78);
+      camera.rotation.set(-0.18, 0, 0);
+    }
+    store.tick(customer, id, dt, shop.still);
     renderer.render(store.room, camera);
-    pick.textContent = "E · Shop overview";
-    hint.textContent = "T to return · " + orders[shop.id].name + " saved";
+    pick.textContent =
+      "E · " +
+      (book.waiting.length >= 3 ? "Check in with " : "Greet ") +
+      terms.customer[0];
+    const info =
+      "<small>BOOKINGS &nbsp; " +
+      book.waiting.length +
+      " / 3 &nbsp; · &nbsp; PICKUPS &nbsp; " +
+      book.shelf.length +
+      "</small>" +
+      (deskMessage || orders[id].name);
+    if (
+      front.dataset.info !== info ||
+      !front.querySelector("small")?.textContent?.includes("BOOKINGS")
+    ) {
+      front.innerHTML = info;
+      front.dataset.info = info;
+    }
+    hint.textContent =
+      "T · Resume " + orders[shop.id].name + "     P · Manage pickups";
   } else {
     renderer.render(scene, camera);
     pick.textContent = "E · Equipment shop";
@@ -1407,6 +1548,30 @@ function overview() {
     "</div></section></div><details><summary>Sales &amp; expenses</summary></details>";
   el("jump").textContent = travel.textContent!.slice(0, -1) + " →";
   el("jump").onclick = commute;
+  if (book.waiting.length) {
+    const jobs = document.createElement("section");
+    jobs.className = "booked";
+    jobs.innerHTML =
+      "<small>BOOKED · " +
+      book.waiting.length +
+      " / 3</small>" +
+      book.waiting
+        .map(
+          (t, i) =>
+            '<div><img alt="" src="' +
+            previews[t.id] +
+            '"><div>' +
+            (i === 0 ? "Next · " : "") +
+            clients[t.visit % clients.length][0] +
+            "<span>" +
+            orders[t.id].name +
+            " · " +
+            t.price +
+            " cr</span></div></div>",
+        )
+        .join("");
+    ledger.querySelector("details")!.before(jobs);
+  }
   if (working)
     ledger
       .querySelectorAll<HTMLElement>(".slots section:not(.empty)")
@@ -1421,6 +1586,10 @@ function overview() {
         button.onclick = () => {
           if (!away) commute();
           else dialog.close();
+          deskOpen = false;
+          talk.hidden = true;
+          hint.hidden = false;
+          stick.hidden = !navigator.maxTouchPoints;
           caller = ticket;
           player.set(0, 1.58, 1.55);
           yaw = 0;
@@ -1462,7 +1631,7 @@ renderer.setAnimationLoop(() => {
       m.position.z -= dt * m.userData.speed;
       m.visible = m.position.z > -1.75;
     }
-  if ((away || inBay() || walking()) && !focus && !dialog.open) {
+  if (!deskOpen && (away || inBay() || walking()) && !focus && !dialog.open) {
     yaw +=
       (Number(keys.has("ArrowLeft")) - Number(keys.has("ArrowRight"))) *
       dt *
