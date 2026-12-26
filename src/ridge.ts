@@ -48,7 +48,7 @@ export function rebuildRidge(g: Grid) {
   heights.fill(0);
   let any = false;
   for (let p = 0; p < g.slurry.length; p++) {
-    const amount = g.slurry[p] - 1;
+    const amount = g.active[p] ? g.slurry[p] - 1 : g.slurry[p] * 3;
     if (amount <= 0) continue;
     any = true;
     const x = (p % 128) + 0.5,

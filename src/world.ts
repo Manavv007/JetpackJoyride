@@ -63,7 +63,7 @@ export function box(
   parent.add(m);
   return m;
 }
-function label(text: string, bg: string, fg: string) {
+export function label(text: string, bg: string, fg: string) {
   const c = paint(1024, 256);
   c.fillStyle = bg;
   c.fillRect(0, 0, 1024, 256);
@@ -228,13 +228,15 @@ for (let i = 0; i < 6; i++)
   box(0.78, 0.5 + i * 0.06, -4.52, 0.34, 0.021, 0.034, steel);
 box(0.78, 1, -4.74, 0.06, 2, 0.06, steel);
 box(0.78, 1.72, -4.66, 0.34, 0.05, 0.11, amber);
+export const fringe = new T.Group();
+scene.add(fringe);
 box(0, 0.004, -1.73, 3, 0.01, 0.22, dark);
 for (let i = -29; i <= 29; i++)
   box(i * 0.05, 0.011, -1.73, 0.022, 0.01, 0.21, steel);
 for (let i of [-1, 1]) {
   box(i * 1.44, 0.003, 0, 0.036, 0.005, 3.7, 0xe8a341);
   for (let k = 0; k < 45; k++)
-    box(k * 0.044 - 0.97, 0.013, i * 1.54, 0.035, 0.022, 0.1, 0xcaba93);
+    box(k * 0.044 - 0.97, 0.013, i * 1.54, 0.035, 0.022, 0.1, 0xcaba93, fringe);
 }
 export const { tool: blade, hands: hand } = equipment();
 scene.add(blade);
@@ -349,5 +351,112 @@ for (const [y, r] of [
     );
   rosette(256, y, r * 0.45);
 }
-const rug = box(0, 0.018, 0, 2, 0.036, 3, texture(c));
+export const rug = box(0, 0.018, 0, 2, 0.036, 3, texture(c));
 wetSurface(rug.material, true);
+
+import { weave } from "./weave";
+import { orders, inside, shapeOf } from "./orders";
+const original = c.getImageData(0, 0, 512, 768);
+const previews: string[] = [];
+function draw(id: number, back: boolean) {
+  c.putImageData(original, 0, 0);
+  if (!id) return;
+  c.fillStyle = back ? "#154f4d" : orders[id].ink;
+  c.fillRect(0, 0, 512, 768);
+  const colors = [
+    "#c75a36",
+    "#eab96f",
+    "#f9e4bb",
+    "#276d70",
+    "#242848",
+    "#903551",
+  ];
+  if (id >= 6) weave(c, id);
+  else if (id === 2) {
+    for (let r = 249; r > 10; r -= 39) {
+      c.lineWidth = 4;
+      c.strokeStyle = "#f7d396";
+      c.beginPath();
+      c.arc(256, 384, r, 0, 7);
+      c.stroke();
+      const n = Math.floor(r / 7);
+      for (let k = 0; k < n; k++) {
+        const a = (k * 2 * Math.PI) / n;
+        rosette(256 + (r - 19) * Math.cos(a), 384 + (r - 19) * Math.sin(a), 18);
+      }
+    }
+    rosette(256, 384, 55);
+  } else if (id === 4) {
+    for (let y = -32; y < 820; y += 32)
+      for (let x = y % 64 ? 32 : 0; x < 560; x += 64) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(Math.PI / 4);
+        c.fillStyle =
+          colors[
+            Math.floor(3 + 2.9 * Math.sin(x * 0.018 + Math.cos(y * 0.021) * 2))
+          ];
+        c.fillRect(-21, -21, 42, 42);
+        c.strokeStyle = "#ffe3ab";
+        c.strokeRect(-15, -15, 30, 30);
+        c.restore();
+      }
+  } else {
+    const ivory = id === 3;
+    for (let y = 0; y <= 768; y += 64)
+      for (let x = y % 128 ? 64 : 0; x <= 512; x += 128) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(Math.PI / 4);
+        c.strokeStyle = ivory ? "#986e4e" : "#dea463";
+        c.lineWidth = ivory ? 7 : 2;
+        c.strokeRect(-44, -44, 88, 88);
+        c.strokeRect(-37, -37, 74, 74);
+        c.restore();
+        if (!ivory || y % 128) rosette(x, y, ivory ? 12 : id === 1 ? 39 : 26);
+      }
+    for (const b of [8, 18, 44, 51]) {
+      c.lineWidth = 4;
+      c.strokeStyle = ivory ? "#785340" : "#e9b976";
+      c.strokeRect(b, b, 512 - 2 * b, 768 - 2 * b);
+    }
+    if (id === 5)
+      for (let y of [177, 384, 591]) {
+        c.save();
+        c.translate(256, y);
+        c.rotate(Math.PI / 4);
+        c.fillStyle = back ? "#6a2544" : "#163753";
+        c.strokeStyle = "#edcb89";
+        c.lineWidth = 9;
+        c.fillRect(-80, -80, 160, 160);
+        c.strokeRect(-80, -80, 160, 160);
+        c.restore();
+        rosette(256, y, 83);
+      }
+  }
+  if (shapeOf(id) !== "rectangle") {
+    const pixels = c.getImageData(0, 0, 512, 768);
+    for (let y = 0; y < 768; y++)
+      for (let x = 0; x < 512; x++)
+        if (!inside(id, (x + 0.5) / 4 - 64, 96 - (y + 0.5) / 4))
+          pixels.data[(y * 512 + x) * 4 + 3] = 0;
+    c.putImageData(pixels, 0, 0);
+  }
+}
+const thumb = paint(100, 150);
+for (let i = 0; i < orders.length; i++) {
+  draw(i, false);
+  thumb.clearRect(0, 0, 100, 150);
+  thumb.drawImage(c.canvas, 0, 0, 100, 150);
+  previews.push(thumb.canvas.toDataURL());
+}
+draw(5, true);
+thumb.drawImage(c.canvas, 0, 0, 100, 150);
+previews.push(thumb.canvas.toDataURL());
+export { previews };
+export function dress(id: number, back: boolean) {
+  draw(id, back);
+  fringe.visible = shapeOf(id) === "rectangle";
+  rug.material.alphaTest = 0.5;
+  rug.material.map!.needsUpdate = true;
+}

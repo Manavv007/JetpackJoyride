@@ -9,7 +9,8 @@
     "lint": "prettier --check src tests index.html",
     "test": "vitest run",
     "smoke": "node tests/play.mjs",
-    "capture": "node tests/capture.mjs"
+    "capture": "node tests/capture.mjs",
+    "package": "npm run build && node scripts/package.mjs"
   },
   "dependencies": {
     "three": "^0.180.0"

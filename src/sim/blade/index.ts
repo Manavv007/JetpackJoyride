@@ -18,31 +18,54 @@ export function stepBlade(g: Grid, s: Stroke, tmp: Int32Array, r: Result) {
     { w, h, active, water, slurry } = g;
   const sx = Math.round(nx),
     sy = Math.round(ny);
-  for (let k = 1; k <= n; k++) {
+  // In Focus the blade always faces the drain. Visit each crossed row
+  // exactly once, including the start and excluding the end. Subtracting
+  // fractional step lengths from cell centres can leave gaps at the joins.
+  const straight = nx === 0 && ny === 1;
+  for (let k = 1; k <= (straight ? 1 : n); k++) {
     const x = s.x0 + (dx * k) / n,
       y = s.y0 + (dy * k) / n;
     let count = 0;
-    const ex = Math.abs(ny) * b + 1,
-      ey = Math.abs(nx) * b + 1;
-    for (let j = Math.max(0, Math.floor(y - ey)); j < Math.min(h, y + ey); j++)
-      for (
-        let i = Math.max(0, Math.floor(x - ex));
-        i < Math.min(w, x + ex);
-        i++
-      ) {
-        const u = i + 0.5 - x,
-          v = j + 0.5 - y,
-          d = sign * (u * nx + v * ny),
-          p = j * w + i;
+    if (straight) {
+      for (let j = rub ? h - 1 : 0; j >= 0 && j < h; j += sign) {
+        const center = j + 0.5;
         if (
-          !active[p] ||
-          d >= 0 ||
-          d < -Math.abs(forward) / n ||
-          Math.abs(v * nx - u * ny) > b
+          rub ? center > s.y0 || center <= s.y : center < s.y0 || center >= s.y
         )
           continue;
-        tmp[count++] = p;
+        const axis = s.x0 + dx * ((center - s.y0) / dy);
+        const lo = Math.max(0, Math.ceil(axis - b - 0.5));
+        const hi = Math.min(w - 1, Math.floor(axis + b - 0.5));
+        for (let i = lo; i <= hi; i++)
+          if (g.bound || active[j * w + i]) tmp[count++] = j * w + i;
       }
+    } else {
+      const ex = Math.abs(ny) * b + 1,
+        ey = Math.abs(nx) * b + 1;
+      for (
+        let j = Math.max(0, Math.floor(y - ey));
+        j < Math.min(h, y + ey);
+        j++
+      )
+        for (
+          let i = Math.max(0, Math.floor(x - ex));
+          i < Math.min(w, x + ex);
+          i++
+        ) {
+          const u = i + 0.5 - x,
+            v = j + 0.5 - y,
+            d = sign * (u * nx + v * ny),
+            p = j * w + i;
+          if (
+            !active[p] ||
+            d >= 0 ||
+            d < -Math.abs(forward) / n ||
+            Math.abs(v * nx - u * ny) > b
+          )
+            continue;
+          tmp[count++] = p;
+        }
+    }
     for (let t = 0; t < count; t++) {
       const p = tmp[t],
         i = p % w,
@@ -55,21 +78,30 @@ export function stepBlade(g: Grid, s: Stroke, tmp: Int32Array, r: Result) {
       r.minY = Math.min(r.minY, j);
       r.maxY = Math.max(r.maxY, j);
       if (g.bound) {
-        const freed = Math.min(g.bound[p], rub ? 0.115 : 0.235);
+        const freed = Math.min(
+          g.bound[p],
+          rub ? 0.115 : s.power ? 0.329 : 0.235,
+        );
         g.bound[p] -= freed;
         slurry[p] += freed;
         if (rub) {
           r.volume += freed;
           continue;
         }
-        // Only the back edge connects to the drain. Retain lateral spills.
-        if (c < h && (a < 0 || a >= w || c < 0 || !active[q])) {
+        // The floor beside a shaped rug carries runoff toward the same drain.
+        if (!straight && c < h && (a < 0 || a >= w || c < 0 || !active[q])) {
           r.volume += freed;
           continue;
         }
       }
       r.volume += slurry[p];
-      if (a < 0 || a >= w || c < 0 || c >= h || !active[q]) {
+      if (
+        a < 0 ||
+        a >= w ||
+        c < 0 ||
+        c >= h ||
+        (!(straight && g.bound) && !active[q])
+      ) {
         r.water += water[p];
         r.slurry += slurry[p];
       } else {
@@ -81,6 +113,28 @@ export function stepBlade(g: Grid, s: Stroke, tmp: Int32Array, r: Result) {
         r.maxY = Math.max(r.maxY, c);
       }
       water[p] = slurry[p] = 0;
+      if (g.foam) g.foam[p] = Math.min(0.09, g.foam[p]);
     }
   }
+}
+
+// Let the leading lip catch small residues under the blade, including
+// embedded soil or a thin ridge just behind the point where a drag starts.
+export function contactStart(g: Grid, x: number, y: number, halfWidth: number) {
+  const row = Math.min(g.h - 1, Math.floor(y));
+  let start = y;
+  for (let j = row; j >= Math.max(0, row - 9); j--) {
+    for (
+      let i = Math.max(0, Math.ceil(x - halfWidth - 0.5));
+      i < g.w && i + 0.5 <= x + halfWidth;
+      i++
+    ) {
+      const p = j * g.w + i;
+      if (g.slurry[p] > 0 || g.bound?.[p]) {
+        start = Math.min(start, j);
+        break;
+      }
+    }
+  }
+  return start;
 }

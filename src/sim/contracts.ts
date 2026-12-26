@@ -3,6 +3,7 @@ export type Grid = {
   h: number;
   active: Uint8Array;
   bound?: Float32Array;
+  foam?: Float32Array;
   water: Float32Array;
   slurry: Float32Array;
 };
@@ -14,6 +15,7 @@ export type Stroke = {
   nx: number;
   ny: number;
   halfWidth: number;
+  power?: boolean;
   contact: boolean;
   dt: number;
 };
@@ -67,11 +69,11 @@ export function drainedPercent(g: Grid, initial: number) {
       );
 }
 
-// Finish isolated residue, but preserve a visible cluster even near the end.
+// Mark remaining soil without changing the simulation.
 // A 9x9 neighbourhood measures the patch, rather than a single tall texel.
-export function finishCheck(g: Grid, initial: number) {
+export function finishCheck(g: Grid, initial: number, threshold = 95) {
   const percent = drainedPercent(g, initial);
-  if (percent < 95 || percent === 100) return { percent, spot: -1 };
+  if (percent < threshold || percent === 100) return { percent, spot: -1 };
   const { w, h, slurry, bound } = g;
   let spot = -1,
     peak = 0;
@@ -90,11 +92,6 @@ export function finishCheck(g: Grid, initial: number) {
       spot = p;
       peak = score;
     }
-  }
-  if (percent >= 99.9 || (percent >= 99 && peak < 15)) {
-    slurry.fill(0);
-    bound?.fill(0);
-    return { percent: 100, spot: -1 };
   }
   return { percent, spot };
 }

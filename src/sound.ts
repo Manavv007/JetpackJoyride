@@ -1,41 +1,85 @@
-// Procedural layers keep the first job independent of network audio.
+import washer from "./foley/washer";
+import sprayer from "./foley/sprayer";
+import rotary from "./foley/rotary";
+import blade from "./foley/blade";
+import extractor from "./foley/extractor";
+import dryer from "./foley/dryer";
+import fizz from "./foley/fizz";
+
+// Original generated foley. Each mono MP3 has a 400 ms equal-power
+// crossfade baked into its loop. Decode once, including for offline play.
 export function washAudio() {
   const ctx = new AudioContext();
-  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() - 0.5;
-  function layer(kind: BiquadFilterType) {
-    const src = ctx.createBufferSource(),
-      filter = ctx.createBiquadFilter(),
-      level = ctx.createGain();
-    src.buffer = noise;
-    src.loop = true;
-    filter.type = kind;
-    level.gain.value = 0;
-    src.connect(filter).connect(level).connect(ctx.destination);
-    src.start(0, Math.random());
-    return (v: number, hz: number, tail = 0.09) => {
-      const t = ctx.currentTime;
-      filter.frequency.setTargetAtTime(hz, t, 0.04);
-      level.gain.cancelScheduledValues(t);
-      level.gain.setTargetAtTime(v, t, 0.012);
-      if (v) level.gain.setTargetAtTime(0, t + 0.055, tail);
-    };
+  const clips = [washer, sprayer, rotary, blade, extractor, dryer, fizz].map(
+    (encoded) =>
+      ctx
+        .decodeAudioData(
+          Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)).buffer,
+        )
+        .catch(() => null),
+  );
+  const index = [0, 1, 2, 3, 0, 4, 5, 6, 0];
+  const levels = [0.24, 0.23, 0.24, 0.34, 0.2, 0.26, 0.27];
+  const cutoff = [5100, 4800, 3200, 6100, 3150, 3900, 5800];
+  let current = -1,
+    generation = 0;
+  let source: AudioBufferSourceNode | undefined;
+  let level: GainNode | undefined;
+  let timer: number | undefined;
+  function stop() {
+    window.clearTimeout(timer);
+    generation++;
+    current = -1;
+    const t = ctx.currentTime;
+    level?.gain.setTargetAtTime(0, t, 0.025);
+    source?.stop(t + 0.16);
+    source = undefined;
+    level = undefined;
   }
-  const grit = layer("bandpass"),
-    wash = layer("lowpass"),
-    drain = layer("bandpass");
+  let volume = 0,
+    rate = 1;
+  function start(id: number, strength = 1, pitch = 1) {
+    volume = levels[id] * strength;
+    rate = pitch;
+    if (id === current) {
+      level?.gain.setTargetAtTime(volume, ctx.currentTime, 0.045);
+      source?.playbackRate.setTargetAtTime(rate, ctx.currentTime, 0.075);
+      return;
+    }
+    stop();
+    current = id;
+    const ticket = generation;
+    void clips[id].then((buffer) => {
+      if (ticket !== generation || !buffer) return;
+      source = ctx.createBufferSource();
+      level = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = cutoff[id];
+      filter.Q.value = -3;
+      source.buffer = buffer;
+      source.loop = true;
+      source.playbackRate.value = rate;
+      level.gain.value = 0;
+      level.gain.setTargetAtTime(volume, ctx.currentTime, 0.035);
+      source.connect(filter).connect(level).connect(ctx.destination);
+      source.start(0, id === 3 ? 0 : Math.random() * buffer.duration);
+    });
+  }
   return {
     resume: () => void ctx.resume(),
-    stop() {
-      grit(0, 500);
-      wash(0, 400);
-      drain(0, 600);
+    stop,
+    tool(stage: number, quiet = false) {
+      start(index[stage], quiet && stage === 5 ? 0.38 : 1);
     },
     play(speed: number, load: number, out: boolean) {
-      grit(0.1 + 0.16 * speed, 580 + 1700 * speed);
-      wash(0.25 + 0.44 * load, 210 + load * 520);
-      if (out) drain(0.41, 410, 0.38);
+      start(
+        3,
+        0.42 + 0.32 * speed + 0.26 * load + (out ? 0.13 : 0),
+        0.9 + 0.19 * speed,
+      );
+      window.clearTimeout(timer);
+      timer = window.setTimeout(stop, 155);
     },
   };
 }
