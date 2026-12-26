@@ -33,7 +33,7 @@ for (const [name, source] of [
   ["CrazyGames", portal],
   ["Web", html],
 ]) {
-  const path = out + "/Loom-7.0-" + name + ".zip";
+  const path = out + "/Loom-7.1-" + name + ".zip";
   rmSync(path, { force: true });
   try {
     writeFileSync("dist/index.html", source);

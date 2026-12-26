@@ -6,6 +6,7 @@ import {
   offer,
   bid,
   settle,
+  shelfSale,
   type Phase,
 } from "./business";
 import { storage, connectPortal, platform } from "./platform";
@@ -22,7 +23,7 @@ import {
   upgrades,
   payout,
 } from "./orders";
-import { dress, previews, blade } from "./world";
+import { rug, fringe, dress, previews, blade } from "./world";
 let shop = studio();
 const variant = () => shop.delivered[shop.id] + Number(shop.back);
 const slot = "loom.runner.3";
@@ -376,7 +377,7 @@ speedControl.oninput = () => {
   queueSave();
 };
 function rotate(dx: number, dy: number, scale: number) {
-  if (!inBay() && !walking()) return;
+  if (!away && !inBay() && !walking()) return;
   yaw -= dx * scale;
   pitch = clamp(pitch + dy * scale, -0.85, 1.48);
   view();
@@ -384,7 +385,7 @@ function rotate(dx: number, dy: number, scale: number) {
 const look = mouseLook(
   canvas,
   () =>
-    (inBay() || walking()) &&
+    (away || inBay() || walking()) &&
     !focus &&
     !done &&
     !dialog.open &&
@@ -420,6 +421,7 @@ function change() {
     ? ((grid.stage + 2) % 9) + 1 + " / 9"
     : grid.stage + 1 + " / 7";
   el("soil").hidden =
+    away ||
     book.phase !== "free" ||
     shop.back ||
     held ||
@@ -430,7 +432,7 @@ function change() {
     : "Standard · Switch to heavy soil";
 
   el("storage").hidden = storageOK;
-  if (held) marker.hidden = true;
+  if (held) pick.hidden = marker.hidden = true;
   if (focus) {
     px = innerWidth * 0.5;
     py = innerHeight * 0.81;
@@ -452,6 +454,27 @@ function change() {
   readout();
 }
 function take() {
+  if (away) {
+    if (caller) {
+      const net = shelfSale(book, caller.visit);
+      if (net) {
+        shop.credits += net;
+        shop.delivered[caller.id]++;
+      }
+      caller = undefined;
+      save();
+      front.innerHTML =
+        "<small>ORDER COLLECTED</small>+" +
+        net +
+        " cr · " +
+        shop.credits +
+        " cr balance";
+      return;
+    }
+    popup();
+    if (!workplace()) el("equipment").click();
+    return;
+  }
   if (!inBay()) {
     interact();
     return;
@@ -498,7 +521,7 @@ function loadOrder(heavy: boolean) {
 }
 let page = 0,
   tab = 0;
-const tabs = ["carpets", "equipment", "preferences"];
+const tabs = ["carpets", "equipment", "preferences", "overview"];
 tabs.forEach(
   (id, i) =>
     (el(id).onclick = () => {
@@ -519,6 +542,7 @@ function board() {
   const order = orders[shop.id];
   const flip = shop.id === 5 && !shop.back;
   const busy =
+    away ||
     book.phase !== "free" ||
     shop.back ||
     done ||
@@ -539,36 +563,13 @@ function board() {
         ? "In progress · Finish to switch"
         : "Choose a rug to start");
   const free = book.phase === "free";
-  el("career").hidden = tab !== 0 || !(book.phase === "visit" || !busy);
   el("career").textContent = free
     ? "Open the storefront"
     : "Switch to practice orders";
-  el("ledger").hidden = tab !== 0 || done;
-  el("ledger").innerHTML =
-    "Shop · " +
-    book.paid +
-    " paid · " +
-    book.lost +
-    " walked away · " +
-    book.reputation +
-    " goodwill<br>" +
-    book.cash +
-    " cr sales − " +
-    book.expenses +
-    " cr supplies = " +
-    (book.cash - book.expenses) +
-    " cr profit" +
-    (book.history.length ? "<br>Recent pickups · " : "");
-  el("ledger").append(document.createTextNode(book.history.join(" / ")));
-  el("ledger").append(
-    document.createElement("br"),
-    "Pickup shelf · " +
-      book.shelf.length +
-      "/3  " +
-      book.shelf
-        .map((t) => orders[t.id].name + " (" + t.price + " cr)")
-        .join(" · "),
-  );
+  overview();
+  el("career").hidden = away || tab !== 3 || !(book.phase === "visit" || !busy);
+  dialog.querySelector("p")!.hidden = tab === 3;
+  if (tab === 3) dialog.querySelector("h1")!.textContent = "My studio";
   if (!free && !done)
     dialog.querySelector("p")!.textContent =
       order.name +
@@ -584,6 +585,7 @@ function board() {
       : "Deliver +" + payout(shop, grid.heavy) + " · Next order"
     : "Resume";
   if (!free && done && !flip) el("again").textContent = "Pack for pickup";
+  if (away) el("again").textContent = "Resume";
   el("motion").textContent = shop.still ? "Motion · Reduced" : "Motion · Full";
   el("quiet").textContent = forcedMute
     ? "Platform muted"
@@ -706,7 +708,7 @@ function popup() {
   if (completedUntil) return;
   save();
   release();
-  tab = 0;
+  tab = done && !away ? 0 : 3;
   page = Math.floor(shop.id / 6);
   board();
   dialog.scrollTop = 0;
@@ -725,7 +727,7 @@ el("quiet").onclick = () => {
   board();
 };
 el("again").onclick = () => {
-  if (!done) {
+  if (!done || away) {
     dialog.close();
     return;
   }
@@ -738,7 +740,7 @@ el("again").onclick = () => {
 };
 dialog.oncancel = (e) => {
   e.preventDefault();
-  if (!done) dialog.close();
+  if (!done || away) dialog.close();
 };
 function interrupt() {
   host.active(false);
@@ -760,6 +762,11 @@ window.addEventListener("touchend", () => {
   if (audio && !forcedMute && !muted) audio.resume();
 });
 window.onkeydown = (e) => {
+  if (e.code === "KeyT" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    commute();
+    return;
+  }
   if (completedUntil || dialog.open || e.repeat) return;
   if (!talk.hidden && /^Digit[123]$/.test(e.code)) {
     talk.querySelectorAll("button")[Number(e.key) - 1]?.click();
@@ -831,7 +838,7 @@ canvas.onpointerdown = (e) => {
   }
 };
 canvas.onpointermove = (e) => {
-  if (dialog.open || done || look.locked()) return;
+  if (dialog.open || (done && !away) || look.locked()) return;
   if (!focus) {
     if (e.pointerType === "mouse") {
       look.hover(e);
@@ -920,6 +927,7 @@ function nextVisitor() {
   enter("visit");
 }
 function layout() {
+  locationUI();
   header.hidden = !inBay();
   hint.hidden = false;
   front.hidden = inBay();
@@ -1198,6 +1206,239 @@ el("career").onclick = () => {
   } else if (book.phase === "visit") enter("free");
 };
 
+const travel = el("travel");
+let away = false;
+let caller: (typeof book.shelf)[number] | undefined;
+let origin: {
+  pos: T.Vector3;
+  yaw: number;
+  pitch: number;
+  focus: boolean;
+  held: boolean;
+};
+const workplace = () => inBay() || rolling();
+function locationUI() {
+  const destination = workplace() !== away ? "Storefront" : "Wash bay";
+  travel.innerHTML =
+    '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">' +
+    (destination === "Storefront"
+      ? '<path d="M3 10l2-7h14l2 7q-2 4-6 1-3 3-6 0-4 3-6-1ZM5 12v9h14v-9M10 21v-6h4v6"/>'
+      : '<path d="M4 3h16v18H4zM4 8h16M7 5.5h2"/><circle cx="12" cy="14" r="4"/>') +
+    "</svg>" +
+    destination +
+    "<kbd>T</kbd>";
+  travel.setAttribute("aria-label", "Go to " + destination);
+}
+function commute() {
+  caller = undefined;
+  if (dialog.open) dialog.close();
+  release();
+  if (completedUntil) {
+    completedUntil = 0;
+    held = focus = false;
+    glow.visible = true;
+    change();
+  }
+  if (!away) {
+    origin = { pos: player.clone(), yaw, pitch, held, focus };
+    away = true;
+    focus = held = false;
+    player.copy(start);
+    yaw = 0;
+    pitch = 0.36;
+    if (workplace()) {
+      player.set(0, 1.58, 1.55);
+      pitch = 0.17;
+    }
+    resize();
+    for (const item of [mode, marker, header, talk, el("soil")])
+      item.hidden = true;
+    pick.hidden = hint.hidden = front.hidden = false;
+    stick.hidden = !navigator.maxTouchPoints;
+    front.innerHTML =
+      "<small>" +
+      (workplace() ? "STOREFRONT" : "WASH BAY") +
+      "</small>" +
+      (workplace()
+        ? book.shelf.length + " / 3 ready for pickup"
+        : "Equipment · " + shop.owned.filter(Boolean).length + " / 12");
+    if (!workplace()) {
+      rug.visible =
+        fringe.visible =
+        target.visible =
+        glow.visible =
+        bubbles.visible =
+        ridge.visible =
+          false;
+      for (const m of runoff) m.visible = false;
+    }
+  } else {
+    away = false;
+    player.copy(origin.pos);
+    yaw = origin.yaw;
+    pitch = origin.pitch;
+    held = origin.held;
+    focus = origin.focus;
+    bubbles.visible = ridge.visible = true;
+    glow.visible = !held;
+    change();
+    layout();
+    if (done) popup();
+  }
+  locationUI();
+  save();
+  if (!shop.still)
+    canvas.animate(
+      [
+        { opacity: 0.12, transform: "scale(1.045)" },
+        { opacity: 1, transform: "scale(1)" },
+      ],
+      { duration: 320, easing: "ease-out" },
+    );
+}
+travel.onclick = commute;
+function excursion(dt: number) {
+  pick.hidden = false;
+  pick.style.left = "50%";
+  pick.style.top = "74%";
+  if (workplace()) {
+    player.x = clamp(player.x, -3.5, 3.55);
+    player.z = clamp(player.z, 0.52, 3.55);
+    view();
+    if (caller) {
+      const ticket = caller;
+      store.tick(
+        {
+          ...book,
+          visit: ticket.visit,
+          phase: "pickup",
+          shelf: book.shelf.filter((t) => t !== ticket),
+        },
+        ticket.id,
+        dt,
+        shop.still,
+      );
+      renderer.render(store.room, camera);
+      pick.textContent =
+        "E · Return rug to " +
+        clients[ticket.visit % clients.length][0] +
+        " · " +
+        ticket.price +
+        " cr";
+      hint.textContent = orders[ticket.id].name + " · T to postpone";
+      host.active(!dialog.open && !document.hidden);
+      return;
+    }
+    store.tick(book, shop.id, dt, shop.still, true);
+    renderer.render(store.room, camera);
+    pick.textContent = "E · Shop overview";
+    hint.textContent = "T to return · " + orders[shop.id].name + " saved";
+  } else {
+    renderer.render(scene, camera);
+    pick.textContent = "E · Equipment shop";
+    hint.textContent = "T to return to the storefront";
+  }
+  host.active(!dialog.open && !document.hidden);
+}
+function overview() {
+  const ledger = el("ledger");
+  ledger.hidden = tab !== 3;
+  if (ledger.hidden) return;
+  const working = workplace(),
+    pct = measure(grid).percent;
+  const cards = [
+    [
+      "Net profit",
+      book.cash - book.expenses + " cr",
+      "M3 18l6-7 4 3 8-10M14 4h7v7",
+    ],
+    ["Paid orders", book.paid, "M4 5h16v15H4zM8 12l3 3 5-6"],
+    ["Goodwill", book.reputation, "M12 21 3 12C-2 4 8 1 12 7c4-6 14-3 9 5Z"],
+    ["Walkaways", book.lost, "M11 3H4v18h7M9 12h12m-5-5 5 5-5 5"],
+  ];
+  ledger.innerHTML =
+    '<div class="figures">' +
+    cards
+      .map(
+        ([label, n, path]) =>
+          '<section><svg viewBox="0 0 24 24"><path d="' +
+          path +
+          '"/></svg><div>' +
+          label +
+          "<output>" +
+          n +
+          "</output></div></section>",
+      )
+      .join("") +
+    '</div><div class="panels"><section class="current"><img src="' +
+    previews[shop.id] +
+    '" alt=""><div><small>' +
+    (working ? "WASH BAY" : "COUNTER") +
+    "</small><h2>" +
+    orders[shop.id].name +
+    "</h2>" +
+    (working
+      ? rolling()
+        ? "Packing & handling"
+        : stages[grid.stage][0] + " · " + pct + "%"
+      : clients[book.visit % clients.length][0] +
+        (book.price ? " · " + book.price + " cr" : "")) +
+    '<button id="jump"></button></div></section><section class="slots"><small>PICKUP SHELF &nbsp; ' +
+    book.shelf.length +
+    "/3</small><div>" +
+    [0, 1, 2]
+      .map((i) => {
+        const t = book.shelf[i];
+        return t
+          ? '<section title="' +
+              orders[t.id].name +
+              '"><img src="' +
+              previews[t.id] +
+              '" alt="' +
+              orders[t.id].name +
+              '">' +
+              clients[t.visit % clients.length][0] +
+              "<span>" +
+              t.price +
+              " cr</span></section>"
+          : '<section class="empty">0' + (i + 1) + "</section>";
+      })
+      .join("") +
+    "</div></section></div><details><summary>Sales &amp; expenses</summary></details>";
+  el("jump").textContent = travel.textContent!.slice(0, -1) + " →";
+  el("jump").onclick = commute;
+  if (working)
+    ledger
+      .querySelectorAll<HTMLElement>(".slots section:not(.empty)")
+      .forEach((slot, i) => {
+        const ticket = book.shelf[i];
+        const button = document.createElement("button");
+        button.innerText = "Call";
+        button.setAttribute(
+          "aria-label",
+          "Call " + clients[ticket.visit % clients.length][0],
+        );
+        button.onclick = () => {
+          if (!away) commute();
+          else dialog.close();
+          caller = ticket;
+          player.set(0, 1.58, 1.55);
+          yaw = 0;
+          pitch = 0.17;
+          front.innerHTML = "<small>PICKUP</small>" + orders[ticket.id].name;
+        };
+        slot.append(button);
+      });
+  for (const text of [
+    "Sales  " + book.cash + " cr     /     Supplies  " + book.expenses + " cr",
+    ...book.history,
+  ]) {
+    const row = document.createElement("div");
+    row.textContent = text;
+    ledger.querySelector("details")!.append(row);
+  }
+}
+
 let refreshShadows = true;
 const clock = new T.Clock();
 if (!inBay()) enter(book.phase);
@@ -1221,7 +1462,7 @@ renderer.setAnimationLoop(() => {
       m.position.z -= dt * m.userData.speed;
       m.visible = m.position.z > -1.75;
     }
-  if ((inBay() || walking()) && !focus && !dialog.open) {
+  if ((away || inBay() || walking()) && !focus && !dialog.open) {
     yaw +=
       (Number(keys.has("ArrowLeft")) - Number(keys.has("ArrowRight"))) *
       dt *
@@ -1241,6 +1482,10 @@ renderer.setAnimationLoop(() => {
     );
   }
   view();
+  if (away) {
+    excursion(dt);
+    return;
+  }
   if (!inBay()) {
     retail(Math.min(0.24, elapsed));
     return;

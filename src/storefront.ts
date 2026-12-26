@@ -236,7 +236,7 @@ export function boutique() {
     age = 0;
   return {
     room,
-    tick(book: Book, id: number, dt: number, still: boolean) {
+    tick(book: Book, id: number, dt: number, still: boolean, vacant = false) {
       const p = book.phase,
         who = book.visit % 8;
       if (previous !== p + who) {
@@ -272,7 +272,7 @@ export function boutique() {
           : arriving
             ? Math.max(0, 1 - age * 0.78)
             : 0;
-      guest.visible = p !== "store" && p !== "stored" && f < 1;
+      guest.visible = !vacant && p !== "store" && p !== "stored" && f < 1;
       guest.position.set(
         -f * 1.65,
         0.08 + (still ? 0 : Math.sin(age * 12) * f * 0.032),
@@ -296,7 +296,7 @@ export function boutique() {
         if (ticket) r.body.material.color.set(orders[ticket.id].ink);
       });
       const carry = packageRoll.g;
-      carry.visible = p !== "stored" && f < 1;
+      carry.visible = !vacant && p !== "stored" && f < 1;
       if (p === "store") {
         carry.position
           .set(0, -0.52, -0.82)

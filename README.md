@@ -1,6 +1,6 @@
 # Loom · Wash Bay 01
 
-Loom 7.0 release candidate for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
+Loom 7.1 release candidate for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
 
 ### Play locally
 
@@ -12,6 +12,8 @@ Use Node.js 24. Run `npm ci` and `npm run dev` from the repository root. Open th
 - Rub back and forth to loosen embedded dirt. Partial strokes leave ridges that must reach the far drain. A ring marks remaining patches in the last 5%. Even a single speck stays marked until it reaches the drain.
 
 ### Running the shop
+
+Use **T** or the top room button to visit the other room and return. Studio → Overview displays the current job and pickup slots. Choose Call on a stored ticket during a wash, then E to hand it back. T postpones pickup. Reload resumes the main task.
 
 New games open at the counter. Approach the customer and use E or the amber button. Select a quote with the mouse or number keys 1–3. Premium can win immediately, lead to a counteroffer or lose the sale. Fair covers supplies and the usual order fee. Community reduces the margin and builds four goodwill points. Goodwill raises premium acceptance by up to 18 percentage points. A customer’s decision persists through reloads.
 

@@ -1,3 +1,4 @@
+import { shelfSale } from "../src/business";
 import { test, expect } from "vitest";
 import { business, bid, stock, collect, settle, offer } from "../src/business";
 import { orders } from "../src/orders";
@@ -46,4 +47,23 @@ test("three shelves, out-of-order pickup and single settlement", () => {
   expect(b.reputation).toBe(4);
   expect(b.shelf.map((t) => t.id)).toEqual([0, 2]);
   expect(b.cash).toBe(t.price);
+});
+test("counter pickup preserves a live wash contract", () => {
+  const b = business();
+  b.phase = "wash";
+  b.visit = 2;
+  b.price = 190;
+  b.bonus = 4;
+  b.shelf.push({ id: 0, heavy: true, visit: 0, price: 149, bonus: 2 });
+  expect(shelfSale(b, 0)).toBe(120);
+  expect(shelfSale(b, 0)).toBe(0);
+  expect(b).toMatchObject({
+    phase: "wash",
+    visit: 2,
+    price: 190,
+    bonus: 4,
+    paid: 1,
+    reputation: 2,
+    shelf: [],
+  });
 });

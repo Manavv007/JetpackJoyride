@@ -132,17 +132,31 @@ export function bid(
 }
 export function settle(b: Book, id: number, heavy: boolean) {
   if (b.phase !== "pickup" || !b.price) return 0;
-  const o = offer(b, id, heavy);
-  const net = b.price - o.supplies;
-  b.cash += b.price;
+  b.phase = "paid";
+  return recordSale(b, id, heavy, b);
+}
+export function shelfSale(b: Book, visit: number) {
+  const i = b.shelf.findIndex((t) => t.visit === visit);
+  if (i < 0) return 0;
+  const [ticket] = b.shelf.splice(i, 1);
+  return recordSale(b, ticket.id, ticket.heavy, ticket);
+}
+function recordSale(
+  b: Book,
+  id: number,
+  heavy: boolean,
+  contract: Pick<Book, "visit" | "price" | "bonus">,
+) {
+  const o = offer({ ...b, visit: contract.visit }, id, heavy);
+  const net = contract.price - o.supplies;
+  b.cash += contract.price;
   b.expenses += o.supplies;
   b.paid++;
-  b.reputation += b.bonus;
+  b.reputation += contract.bonus;
   b.history.unshift(
     o.customer[0] + " · " + orders[id].name + " · +" + net + " cr",
   );
   b.history.length = Math.min(5, b.history.length);
-  b.phase = "paid";
   return net;
 }
 

@@ -14,6 +14,7 @@ try {
   );
   for (let j = 0; j < 10; j++) {
     await p.click("#pause");
+    await p.click("#carpets");
     await p
       .locator("#jobs button")
       .nth(j % 5)

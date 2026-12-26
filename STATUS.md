@@ -93,3 +93,7 @@ The catalogue adds 20 designs to the original six. The equipment shop adds nine 
 ## 7.0 · Shop career
 
 New saves start at the counter. Eight recurring customers bring the existing 26 designs. A saved offer, a three-slot shelf and a pickup ledger link first-person service to wash progress. Both rolling sequences use a curved textile mesh and gloved hands. The storefront and wash room are separate scenes. Portal QA on the live host and independent playtesting of this version are still pending.
+
+## 7.1 · Room visits and studio overview
+
+Use T or the room shortcut to pause the active job and visit the other room. Studio opens a visual overview with profit, order and goodwill cards, pickup slots and an expandable sales breakdown. During a wash, Call selects a shelf order and E settles it at the counter without replacing the active contract. The side visit lasts until returning or reloading. Run tests/travel.mjs with CHROME and GAME_URL set for the browser regression test.
