@@ -33,6 +33,10 @@
         <h1></h1>
         <button id="again"></button>
       </div>
+      <div id="tabs">
+        <button id="carpets"></button><button id="equipment"></button
+        ><button id="preferences">Settings</button>
+      </div>
       <p></p>
       <div id="rack" hidden>
         <img id="finished" alt="" />
@@ -43,22 +47,28 @@
         </div>
       </div>
       <div id="jobs"></div>
-      <small>WORKSHOP UPGRADES</small>
+
       <div id="shop"></div>
-      <div class="prefs">
-        <button id="quiet"></button><button id="motion"></button
-        ><button id="quality">Quality · High</button>
+      <div id="pager">
+        <button id="prev">‹ Previous</button><span id="page"></span
+        ><button id="next">Next ›</button>
       </div>
-      <label id="mouse-setting"
-        >Mouse sensitivity<input
-          type="range"
-          id="sensitivity"
-          min="25"
-          max="200"
-          step="5"
-          value="100"
-        /><output id="speed" for="sensitivity">100%</output></label
-      >
+      <div id="settings">
+        <div class="prefs">
+          <button id="quiet"></button><button id="motion"></button
+          ><button id="quality">Quality · High</button>
+        </div>
+        <label id="mouse-setting"
+          >Mouse sensitivity<input
+            type="range"
+            id="sensitivity"
+            min="25"
+            max="200"
+            step="5"
+            value="100"
+          /><output id="speed" for="sensitivity">100%</output></label
+        >
+      </div>
     </dialog>
     <script type="module" src="/src/entry.ts"></script>
   </body>

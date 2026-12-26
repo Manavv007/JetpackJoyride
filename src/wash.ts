@@ -1,4 +1,4 @@
-import { inside } from "./orders";
+import { inside, radiusFor } from "./orders";
 import { runner, remaining, finishCheck } from "./sim/contracts";
 export const stages = [
   ["Prewash", "pressure washer", "Wet the whole rug with the fan jet"],
@@ -48,7 +48,7 @@ export function fresh(heavy = false, id = 0, variant = 0) {
   };
 }
 export type Job = ReturnType<typeof fresh>;
-function treat(g: Job, i: number) {
+function treat(g: Job, i: number, steam: boolean) {
   if (!g.active[i] || g.coverage[i]) return;
   g.coverage[i] = 1;
   switch (g.stage) {
@@ -68,7 +68,7 @@ function treat(g: Job, i: number) {
       g.foam[i] = 1;
       break;
     case 2: {
-      const dirt = g.bound[i] * 0.23;
+      const dirt = g.bound[i] * (steam ? 0.45 : 0.23);
       g.bound[i] -= dirt;
       g.slurry[i] += dirt;
       g.foam[i] = 0.65;
@@ -93,13 +93,10 @@ export function apply(
   y0: number,
   x: number,
   y: number,
-  wide = false,
+  gear: boolean[] = [],
 ) {
   if (g.stage === 3) return;
-  const radius =
-    wide && [0, 4, 8].includes(g.stage)
-      ? 33
-      : [25, 25, 24, 0, 25, 24, 26, 24, 26][g.stage];
+  const radius = radiusFor(g.stage, gear);
   const dx = x - x0,
     dy = y - y0,
     len = dx * dx + dy * dy;
@@ -117,11 +114,11 @@ export function apply(
         b = j + 0.5 - y0,
         t = len ? Math.min(1, Math.max(0, (a * dx + b * dy) / len)) : 0;
       if ((a - t * dx) ** 2 + (b - t * dy) ** 2 <= radius * radius)
-        treat(g, j * g.w + i);
+        treat(g, j * g.w + i, gear[9]);
     }
 }
-export function measure(g: Job) {
-  if (g.stage === 3) return finishCheck(g, g.total);
+export function measure(g: Job, lamp = false) {
+  if (g.stage === 3) return finishCheck(g, g.total, lamp ? 50 : 95);
   let area = 0,
     count = 0,
     spot = -1;
@@ -133,7 +130,7 @@ export function measure(g: Job) {
   }
   // Measurement must never treat cells the player has not reached.
   const percent = Math.floor((count * 1000) / area) / 10;
-  return { percent, spot: percent >= 85 ? spot : -1 };
+  return { percent, spot: percent >= (lamp ? 50 : 85) ? spot : -1 };
 }
 export function advance(g: Job) {
   if (measure(g).percent !== 100 || g.stage === 6) return false;

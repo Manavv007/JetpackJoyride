@@ -1,6 +1,6 @@
 # Loom · Wash Bay 01
 
-Phase 6 release candidate for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
+Loom 6.2 release candidate for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
 
 ### Play locally
 
@@ -13,11 +13,11 @@ Use Node.js 24. Run `npm ci` and `npm run dev` from the repository root. Open th
 
 ### Studio orders
 
-Open Orders or press Escape to select a rug before the first stroke. A started order stays assigned until delivery. Indigo Runner remains the default. Midnight Garden, Sun Court, Ivory Dunes, Glass Orchard and Royal Archive are available immediately. Repeat orders change the dirt distribution. Sun Court and Glass Orchard follow the curved perimeter. Push runoff on the tiles beside a curved edge all the way to the drain.
+Open Orders or press Escape to select a rug before the first stroke. A started order stays assigned until delivery. Indigo Runner remains the default. All 26 rugs are available immediately across five pages. Repeat orders change the dirt distribution. Sun Court and Glass Orchard follow the curved perimeter. Push runoff on the tiles beside a curved edge all the way to the drain.
 
-Heavy soil adds 25 credits. Royal Archive needs a second wash on the reverse before payment. The inspection screen represents the drying rack. Deliver to collect the quoted amount and load the next job. Reopen Orders to change it. Purchased upgrades can be switched on and off for free. A wide blade costs 200 credits, a wider washer jet costs 240 and a quieter extractor costs 150.
+Heavy soil adds 25 credits. Royal Archive needs a second wash on the reverse before payment. The inspection screen represents the drying rack. Deliver to collect the quoted amount and load the next job. Reopen Orders to change it. Purchased upgrades can be switched on and off for free. Open Orders → Equipment to browse 12 upgrades costing 225–850 credits. Deliveries unlock purchases, including repeat orders. The quiet extractor unlocks after one delivery, the wide blade and jet after two, and the final rinse manifold after 15. Each card shows the remaining deliveries or credits needed. Existing purchases carry forward.
 
-Use Orders for reduced motion, sound and render quality. Reduced motion stops foam animation, target pulsing, rotor animation and runoff droplets. The standalone ZIP includes the game and audio. Extract and open the HTML file.
+Use Orders → Settings for reduced motion, sound and render quality. Reduced motion stops foam animation, target pulsing, rotor animation and runoff droplets. The standalone ZIP includes the game and audio. Extract and open the HTML file.
 
 ### Full wash
 

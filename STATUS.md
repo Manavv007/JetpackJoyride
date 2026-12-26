@@ -85,3 +85,7 @@ Open gates include a real developer portal preview, external player feedback, ha
 The portal requires an explicit progress option. Use HTML5, desktop only, SDK Data and SDK audio muting. This supersedes the local-save-only candidate above. On the portal, SDK initialization precedes the first save read. The adapter never writes a fallback local slot. If initialization fails, a session-only warning is displayed and writes are disabled. Browser tests verified simulated SDK save/restore across reload, no localStorage write, mute, interruptions, portrait touch and blocked SDK play. Final local first-playable samples 1.71 and 1.53 seconds respectively. Six files, 927701 bytes expanded.
 
 The owner confirmed desktop Chrome startup, content rights and independent completion. The upload form was prepared. Live iframe QA, physical performance and publication remain unverified. A concurrent SwiftShader run on the 6.0 build measured 5.99 fps over 60 seconds at Lite 1280 × 720. That environment missed the frame target and does not represent a hardware GPU.
+
+## 6.2 · Studio expansion
+
+The catalogue adds 20 designs to the original six. The equipment shop adds nine permanent upgrades and raises the original three prices. Existing saves retain delivery counts, credits and gear. New purchases require both deliveries and credits. The portal settings from 6.0.1 still apply.

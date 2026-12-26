@@ -66,6 +66,7 @@ try {
     );
     if (process.env.REPEAT) {
       await press("#pause");
+      await press("#preferences");
       await press("#quiet");
       await page.evaluate(() => {
         const key = "loom.runner.3";
@@ -81,7 +82,9 @@ try {
       });
       await page.reload();
       await press("#pause");
+      await press("#preferences");
       await press("#motion");
+      await press("#carpets");
       await page.locator("#jobs button").nth(4).tap();
     }
     if (!touch) {

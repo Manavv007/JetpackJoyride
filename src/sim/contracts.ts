@@ -15,6 +15,7 @@ export type Stroke = {
   nx: number;
   ny: number;
   halfWidth: number;
+  power?: boolean;
   contact: boolean;
   dt: number;
 };
@@ -70,9 +71,9 @@ export function drainedPercent(g: Grid, initial: number) {
 
 // Mark remaining soil without changing the simulation.
 // A 9x9 neighbourhood measures the patch, rather than a single tall texel.
-export function finishCheck(g: Grid, initial: number) {
+export function finishCheck(g: Grid, initial: number, threshold = 95) {
   const percent = drainedPercent(g, initial);
-  if (percent < 95 || percent === 100) return { percent, spot: -1 };
+  if (percent < threshold || percent === 100) return { percent, spot: -1 };
   const { w, h, slurry, bound } = g;
   let spot = -1,
     peak = 0;

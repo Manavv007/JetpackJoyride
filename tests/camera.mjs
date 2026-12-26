@@ -54,6 +54,7 @@ try {
   await p.keyboard.press("p");
   await locked(false);
   await p.waitForSelector("dialog");
+  await p.click("#preferences");
   await p.locator("#sensitivity").fill("150");
   await p.click("#again");
   await p.keyboard.press("w");

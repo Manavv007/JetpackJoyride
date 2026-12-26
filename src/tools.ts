@@ -148,3 +148,90 @@ export function place(stage: number, held: boolean, focus: boolean) {
   });
   return rack[stage === 4 ? 0 : stage];
 }
+
+// Add the purchased heads to existing rack models once. Switching gear never
+// creates new meshes or alters the dimensions of the player's hands.
+const extras: { part: T.Object3D; slot: number }[] = [];
+function mount(
+  slot: number,
+  root: T.Object3D,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  tint: number,
+  round = false,
+) {
+  const part = box(x, y, z, w, h, d, tint, root, round);
+  extras.push({ slot, part });
+  return part;
+}
+const brass = 0xffbe52;
+for (const side of [-1, 1]) {
+  mount(
+    4,
+    rack[7].spray,
+    side * 0.12,
+    0.084,
+    0.06,
+    0.028,
+    0.2,
+    0.028,
+    0x65ffe7,
+    true,
+  ).rotation.x = 0.73;
+  mount(
+    4,
+    rack[7].root,
+    side * 0.12,
+    0.17,
+    0.07,
+    0.07,
+    0.09,
+    0.07,
+    brass,
+    true,
+  );
+  mount(6, rack[6].root, side * 0.28, 0.14, 0, 0.19, 0.25, 0.31, 0xc85c24);
+  mount(6, rack[6].root, side * 0.28, 0.14, -0.16, 0.15, 0.046, 0.036, black);
+  mount(8, rack[2].root, side * 0.3, 0.062, 0, 0.43, 0.08, 0.43, black, true);
+  mount(
+    8,
+    rack[2].root,
+    side * 0.3,
+    0.119,
+    0,
+    0.39,
+    0.065,
+    0.39,
+    0xf2a338,
+    true,
+  );
+  mount(
+    9,
+    rack[2].root,
+    side * 0.092,
+    0.27,
+    0.14,
+    0.12,
+    0.24,
+    0.12,
+    0x2ca899,
+    true,
+  );
+  mount(10, blade, side * 0.18, 0.061, 0, 0.105, 0.06, 0.079, brass);
+  mount(11, rack[0].root, side * 0.21, 0.14, 0.11, 0.12, 0.06, 0.1, brass);
+}
+mount(11, rack[0].root, 0, 0.16, 0.12, 0.58, 0.04, 0.05, metal);
+mount(5, rack[5].root, 0, 0.05, 0, 1.03, 0.065, 0.135, 0x169d95);
+mount(3, rack[1].root, 0, 0.15, 0.12, 0.38, 0.062, 0.08, brass);
+mount(2, rack[5].root, 0, 0.2, 0.02, 0.24, 0.1, 0.2, black);
+export function fitGear(gear: boolean[], stage: number) {
+  const rinse = stage === 4 || stage === 8;
+  for (const { part, slot } of extras)
+    part.visible = gear[slot] && (slot !== 11 || rinse);
+  rack[0].spray.scale.x = gear[11] && rinse ? 1.8 : gear[1] ? 1.32 : 1;
+  rack[1].spray.scale.x = gear[3] ? 1.4 : 1;
+}

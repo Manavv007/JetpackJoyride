@@ -354,7 +354,8 @@ for (const [y, r] of [
 const rug = box(0, 0.018, 0, 2, 0.036, 3, texture(c));
 wetSurface(rug.material, true);
 
-import { orders, inside } from "./orders";
+import { weave } from "./weave";
+import { orders, inside, shapeOf } from "./orders";
 const original = c.getImageData(0, 0, 512, 768);
 const previews: string[] = [];
 function draw(id: number, back: boolean) {
@@ -370,7 +371,8 @@ function draw(id: number, back: boolean) {
     "#242848",
     "#903551",
   ];
-  if (id === 2) {
+  if (id >= 6) weave(c, id);
+  else if (id === 2) {
     for (let r = 249; r > 10; r -= 39) {
       c.lineWidth = 4;
       c.strokeStyle = "#f7d396";
@@ -432,7 +434,7 @@ function draw(id: number, back: boolean) {
         rosette(256, y, 83);
       }
   }
-  if (id === 2 || id === 4) {
+  if (shapeOf(id) !== "rectangle") {
     const pixels = c.getImageData(0, 0, 512, 768);
     for (let y = 0; y < 768; y++)
       for (let x = 0; x < 512; x++)
@@ -454,7 +456,7 @@ previews.push(thumb.canvas.toDataURL());
 export { previews };
 export function dress(id: number, back: boolean) {
   draw(id, back);
-  fringe.visible = id !== 2 && id !== 4;
+  fringe.visible = shapeOf(id) === "rectangle";
   rug.material.alphaTest = 0.5;
   rug.material.map!.needsUpdate = true;
 }

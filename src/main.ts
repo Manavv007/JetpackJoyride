@@ -1,13 +1,14 @@
 import { storage, connectPortal, platform } from "./platform";
 import { bubbles, tickBubbles, rebuildBubbles } from "./bubbles";
-import { place } from "./tools";
+import { place, fitGear } from "./tools";
 import { fresh, decode, encode, measure, apply, advance, stages } from "./wash";
 import {
   orders,
   studio,
   deliver,
   toggle,
-  prices,
+  migrate,
+  deliveries,
   upgrades,
   payout,
 } from "./orders";
@@ -23,13 +24,10 @@ function restore() {
     if (raw) {
       const value = JSON.parse(raw);
       if (Array.isArray(value)) return decode(raw);
-      const s = value.shop;
+      const s = migrate(value.shop);
       if (
         !Number.isInteger(s.id) ||
         !orders[s.id] ||
-        s.delivered.length !== 6 ||
-        s.enabled.length !== 3 ||
-        s.owned.length !== 3 ||
         !Number.isSafeInteger(s.credits) ||
         s.credits < 0
       )
@@ -229,7 +227,7 @@ let drop = 0;
 let active = place(grid.stage, false, false);
 let dock = active.base;
 function readout() {
-  const { percent, spot } = measure(grid);
+  const { percent, spot } = measure(grid, shop.enabled[7]);
   progress(percent);
   target.visible = spot >= 0;
   if (spot >= 0)
@@ -279,7 +277,7 @@ function sweep() {
       (1.5 - last.z) * 64,
       (hit.x + 1) * 64,
       (1.5 - hit.z) * 64,
-      shop.enabled[1],
+      shop.enabled,
     );
     last.copy(hit);
     if (!forcedMute && !muted) audio?.tool(grid.stage, shop.enabled[2]);
@@ -312,6 +310,7 @@ function sweep() {
       y: hit.z < last.z && hit.z < -1.47 ? 192.5 : (1.5 - hit.z) * 64,
       nx: 0,
       ny: 1,
+      power: shop.enabled[10],
       halfWidth: shop.enabled[0] ? 30 : 22,
       dt: 1 / 30,
       contact: true,
@@ -389,6 +388,7 @@ function change() {
   stand.visible = false;
   active = place(grid.stage, held, focus);
   blade.scale.x = shop.enabled[0] ? 30 / 22 : 1;
+  fitGear(shop.enabled, grid.stage);
   dock = active.base;
   glow.position.set(dock.x, 1.05, dock.z + 0.15);
   document.querySelector("header small")!.textContent = stages[grid.stage][0];
@@ -467,6 +467,25 @@ function loadOrder(heavy: boolean) {
   change();
   save();
 }
+let page = 0,
+  tab = 0;
+const tabs = ["carpets", "equipment", "preferences"];
+tabs.forEach(
+  (id, i) =>
+    (el(id).onclick = () => {
+      tab = i;
+      page = i === 0 ? Math.floor(shop.id / 6) : 0;
+      board();
+    }),
+);
+el("prev").onclick = () => {
+  page--;
+  board();
+};
+el("next").onclick = () => {
+  page++;
+  board();
+};
 function board() {
   const order = orders[shop.id];
   const flip = shop.id === 5 && !shop.back;
@@ -502,8 +521,32 @@ function board() {
       ? "Sound off"
       : "Sound on";
   const list = el("jobs");
-  list.hidden = done;
-  el("rack").hidden = !done;
+  const count = deliveries(shop);
+  const pages = Math.ceil((tab === 0 ? orders.length : upgrades.length) / 6);
+  const hasPages = tab === 1 || (!done && tab === 0);
+  tabs.forEach((id, i) =>
+    el(id).setAttribute("aria-pressed", String(i === tab)),
+  );
+  el("carpets").textContent = done ? "Receipt" : "Carpets · " + orders.length;
+  el("equipment").textContent =
+    "Equipment · " + shop.owned.filter(Boolean).length + "/" + upgrades.length;
+  el("settings").hidden = tab !== 2;
+  el("shop").hidden = tab !== 1;
+  el("pager").hidden = !hasPages;
+  el("prev").toggleAttribute("disabled", page === 0);
+  el("next").toggleAttribute("disabled", page >= pages - 1);
+  el("page").textContent = page + 1 + " / " + pages;
+  if (tab === 1) {
+    dialog.querySelector("h1")!.textContent = "Equipment shop";
+    dialog.querySelector("p")!.textContent =
+      count + " delivered · Buy once, switch on or off for free.";
+  } else if (tab === 2) {
+    dialog.querySelector("h1")!.textContent = "Settings";
+    dialog.querySelector("p")!.textContent =
+      "Audio, graphics and mouse controls";
+  }
+  list.hidden = done || tab !== 0;
+  el("rack").hidden = !done || tab !== 0;
   if (done) {
     const img = el("finished") as HTMLImageElement;
     img.src = shop.back ? previews[orders.length] : previews[shop.id];
@@ -514,6 +557,7 @@ function board() {
   }
   list.replaceChildren();
   orders.forEach((o, i) => {
+    if (tab !== 0 || Math.floor(i / 6) !== page) return;
     const button = document.createElement("button");
     button.disabled = busy;
     button.setAttribute("aria-pressed", String(i === shop.id));
@@ -541,16 +585,45 @@ function board() {
   });
   const store = el("shop");
   store.replaceChildren();
-  upgrades.forEach((label, i) => {
+  upgrades.forEach(([label, cost, level, info], i) => {
+    if (tab !== 1 || Math.floor(i / 6) !== page) return;
     const b = document.createElement("button");
-    b.textContent =
+    const owned = shop.owned[i],
+      on = shop.enabled[i];
+    const left = level - count;
+    const state = owned
+      ? on
+        ? "Equipped"
+        : "Equip"
+      : left > 0
+        ? left + " more " + (left === 1 ? "delivery" : "deliveries")
+        : shop.credits < cost
+          ? cost - shop.credits + " cr short"
+          : "Buy now";
+    b.className = owned
+      ? on
+        ? "equipped"
+        : "owned"
+      : left > 0
+        ? "locked"
+        : "";
+    b.disabled = !owned && (left > 0 || shop.credits < cost);
+    b.innerHTML =
+      "<section>" +
       label +
-      " · " +
-      (shop.owned[i] ? (shop.enabled[i] ? "On" : "Off") : prices[i] + " cr");
-    b.disabled = !shop.owned[i] && shop.credits < prices[i];
+      "<em>" +
+      info +
+      "</em></section><span>" +
+      (owned ? "Owned" : cost + " cr") +
+      "</span><div>" +
+      state +
+      "</div>";
     b.onclick = () => {
       toggle(shop, i);
       blade.scale.x = shop.enabled[0] ? 30 / 22 : 1;
+      fitGear(shop.enabled, grid.stage);
+      dirty = true;
+      readout();
       save();
       board();
     };
@@ -561,7 +634,10 @@ function popup() {
   if (completedUntil) return;
   save();
   release();
+  tab = 0;
+  page = Math.floor(shop.id / 6);
   board();
+  dialog.scrollTop = 0;
   host.active(false);
   dialog.showModal();
 }

@@ -13,6 +13,7 @@ try {
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(process.env.GAME_URL || "http://localhost:5173/?quality=lite");
   await p.tap("#pause");
+  await p.tap("#preferences");
   await p.tap("#quiet");
   await p.tap("#motion");
   // Restore at final inspection to test payment, reloading and two-sided delivery independently of the full input smoke test.
@@ -52,23 +53,28 @@ try {
   });
   await finish();
   await finish();
-  await p.tap("#pause");
-  await p.locator("#shop button").first().tap();
-  await p.reload();
-  await p.tap("#pause");
-  assert.equal(await p.textContent("#wallet"), "25 credits");
-  assert.equal(await p.textContent("#quiet"), "Sound off");
-  assert.match(await p.textContent("#motion"), /Reduced/);
-  assert.match(await p.textContent("#shop button"), /On/);
   await finish();
   await p.tap("#pause");
+  await p.tap("#equipment");
+  await p.locator("#shop button").first().tap();
+  await p.waitForFunction(
+    () => document.querySelector("#wallet").textContent === "45 credits",
+  );
+  await p.reload();
+  await p.tap("#pause");
+  assert.equal(await p.textContent("#wallet"), "45 credits");
+  assert.equal(await p.textContent("#quiet"), "Sound off");
+  assert.match(await p.textContent("#motion"), /Reduced/);
+  await p.tap("#equipment");
+  assert.match(await p.textContent("#shop button"), /Equipped/);
+  await p.tap("#carpets");
   await p.locator("#jobs button").last().tap();
   await finish();
   await p.tap("#pause");
-  assert.equal(await p.textContent("#wallet"), "145 credits");
+  assert.equal(await p.textContent("#wallet"), "45 credits");
   await finish();
   await p.tap("#pause");
-  assert.equal(await p.textContent("#wallet"), "445 credits");
+  assert.equal(await p.textContent("#wallet"), "345 credits");
   assert.deepEqual(errors, []);
 } finally {
   await b.close();

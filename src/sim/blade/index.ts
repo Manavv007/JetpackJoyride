@@ -78,7 +78,10 @@ export function stepBlade(g: Grid, s: Stroke, tmp: Int32Array, r: Result) {
       r.minY = Math.min(r.minY, j);
       r.maxY = Math.max(r.maxY, j);
       if (g.bound) {
-        const freed = Math.min(g.bound[p], rub ? 0.115 : 0.235);
+        const freed = Math.min(
+          g.bound[p],
+          rub ? 0.115 : s.power ? 0.329 : 0.235,
+        );
         g.bound[p] -= freed;
         slurry[p] += freed;
         if (rub) {
