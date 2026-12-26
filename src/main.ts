@@ -1,3 +1,13 @@
+import { boutique, rollSheet } from "./storefront";
+import {
+  clients,
+  stock,
+  collect,
+  offer,
+  bid,
+  settle,
+  type Phase,
+} from "./business";
 import { storage, connectPortal, platform } from "./platform";
 import { bubbles, tickBubbles, rebuildBubbles } from "./bubbles";
 import { place, fitGear } from "./tools";
@@ -23,7 +33,10 @@ function restore() {
     const raw = storage().getItem(slot);
     if (raw) {
       const value = JSON.parse(raw);
-      if (Array.isArray(value)) return decode(raw);
+      if (Array.isArray(value)) {
+        shop.book.phase = "free";
+        return decode(raw);
+      }
       const s = migrate(value.shop);
       if (
         !Number.isInteger(s.id) ||
@@ -100,6 +113,11 @@ let yaw = 0,
   grid = restore(),
   overlay = false,
   muted = shop.mute;
+if (
+  new URLSearchParams(location.search).has("practice") &&
+  shop.book.phase === "visit"
+)
+  shop.book.phase = "free";
 done = grid.stage === 6 && measure(grid).percent === 100;
 lite = lite || shop.lite;
 renderer.shadowMap.enabled = !lite;
@@ -358,13 +376,19 @@ speedControl.oninput = () => {
   queueSave();
 };
 function rotate(dx: number, dy: number, scale: number) {
+  if (!inBay() && !walking()) return;
   yaw -= dx * scale;
   pitch = clamp(pitch + dy * scale, -0.85, 1.48);
   view();
 }
 const look = mouseLook(
   canvas,
-  () => !focus && !done && !dialog.open && !completedUntil,
+  () =>
+    (inBay() || walking()) &&
+    !focus &&
+    !done &&
+    !dialog.open &&
+    !completedUntil,
   (dx, dy) => rotate(dx, dy, (0.004 * shop.sensitivity) / 100),
 );
 
@@ -396,6 +420,7 @@ function change() {
     ? ((grid.stage + 2) % 9) + 1 + " / 9"
     : grid.stage + 1 + " / 7";
   el("soil").hidden =
+    book.phase !== "free" ||
     shop.back ||
     held ||
     grid.stage !== (grid.heavy ? 7 : 0) ||
@@ -427,6 +452,10 @@ function change() {
   readout();
 }
 function take() {
+  if (!inBay()) {
+    interact();
+    return;
+  }
   if (!held && !pick.hidden && player.distanceTo(dock) < 3.25 && !dialog.open) {
     held = focus = true;
     unlock();
@@ -490,6 +519,7 @@ function board() {
   const order = orders[shop.id];
   const flip = shop.id === 5 && !shop.back;
   const busy =
+    book.phase !== "free" ||
     shop.back ||
     done ||
     grid.stage !== (grid.heavy ? 7 : 0) ||
@@ -508,12 +538,52 @@ function board() {
       : busy
         ? "In progress · Finish to switch"
         : "Choose a rug to start");
+  const free = book.phase === "free";
+  el("career").hidden = tab !== 0 || !(book.phase === "visit" || !busy);
+  el("career").textContent = free
+    ? "Open the storefront"
+    : "Switch to practice orders";
+  el("ledger").hidden = tab !== 0 || done;
+  el("ledger").innerHTML =
+    "Shop · " +
+    book.paid +
+    " paid · " +
+    book.lost +
+    " walked away · " +
+    book.reputation +
+    " goodwill<br>" +
+    book.cash +
+    " cr sales − " +
+    book.expenses +
+    " cr supplies = " +
+    (book.cash - book.expenses) +
+    " cr profit" +
+    (book.history.length ? "<br>Recent pickups · " : "");
+  el("ledger").append(document.createTextNode(book.history.join(" / ")));
+  el("ledger").append(
+    document.createElement("br"),
+    "Pickup shelf · " +
+      book.shelf.length +
+      "/3  " +
+      book.shelf
+        .map((t) => orders[t.id].name + " (" + t.price + " cr)")
+        .join(" · "),
+  );
+  if (!free && !done)
+    dialog.querySelector("p")!.textContent =
+      order.name +
+      " · " +
+      (book.price
+        ? "Contract " + book.price + " cr"
+        : "Customer at the counter") +
+      " · Catalogue preview";
   el("wallet").textContent = shop.credits + " credits";
   el("again").textContent = done
     ? flip
       ? "Flip rug"
       : "Deliver +" + payout(shop, grid.heavy) + " · Next order"
     : "Resume";
+  if (!free && done && !flip) el("again").textContent = "Pack for pickup";
   el("motion").textContent = shop.still ? "Motion · Reduced" : "Motion · Full";
   el("quiet").textContent = forcedMute
     ? "Platform muted"
@@ -553,7 +623,9 @@ function board() {
     img.alt = order.name;
     el("ticket").textContent = flip
       ? "Wash the reverse to collect payment"
-      : payout(shop, grid.heavy) + " credits on delivery";
+      : free
+        ? payout(shop, grid.heavy) + " credits on delivery"
+        : book.price + " cr due at pickup";
   }
   list.replaceChildren();
   orders.forEach((o, i) => {
@@ -657,6 +729,10 @@ el("again").onclick = () => {
     dialog.close();
     return;
   }
+  if (book.phase === "wash" && !(shop.id === 5 && !shop.back)) {
+    enter("roll");
+    return;
+  }
   deliver(shop, grid.heavy);
   loadOrder(shop.back ? false : orders[shop.id].heavy);
 };
@@ -685,6 +761,10 @@ window.addEventListener("touchend", () => {
 });
 window.onkeydown = (e) => {
   if (completedUntil || dialog.open || e.repeat) return;
+  if (!talk.hidden && /^Digit[123]$/.test(e.code)) {
+    talk.querySelectorAll("button")[Number(e.key) - 1]?.click();
+    return;
+  }
   if (!focus) keys.add(e.code);
   if (e.code === "KeyE") take();
   if (e.code === "KeyF" && held) {
@@ -794,12 +874,341 @@ canvas.onlostpointercapture = (e) => {
     audio?.stop();
   }
 };
+const book = shop.book,
+  front = el("front"),
+  talk = el("talk"),
+  header = document.querySelector("header")!;
+const store = boutique();
+const inBay = () => book.phase === "wash" || book.phase === "free";
+const rolling = () => book.phase === "roll" || book.phase === "unroll";
+const walking = () => ["visit", "store", "pickup"].includes(book.phase);
+const estimate = () =>
+  offer(book, shop.id, shop.back ? shop.frontHeavy : grid.heavy);
+let winding = false,
+  amount = 0;
+function enter(phase: Phase) {
+  pick.hidden = true;
+  release();
+  book.phase = phase;
+  if (phase === "visit") book.nextRug = shop.id;
+  winding = false;
+  amount = 0;
+  focus = held = done = false;
+  dialog.close();
+  player.set(0, 1.58, 1.55);
+  yaw = 0;
+  pitch = 0.17;
+  if (phase === "store" || phase === "stored") {
+    player.set(2.95, 1.58, 1.7);
+    pitch = 0.14;
+  }
+  if (inBay()) {
+    player.copy(start);
+    pitch = 0.36;
+  }
+  dirty = true;
+  change();
+  layout();
+  save();
+}
+function nextVisitor() {
+  book.visit = ++book.sequence;
+  book.price = book.bonus = 0;
+  shop.id = (book.nextRug + 1) % orders.length;
+  shop.back = shop.frontHeavy = false;
+  loadOrder(orders[shop.id].heavy);
+  enter("visit");
+}
+function layout() {
+  header.hidden = !inBay();
+  hint.hidden = false;
+  front.hidden = inBay();
+  talk.hidden = true;
+  rollSheet(null, shop.id);
+  if (inBay()) return;
+  const p = book.phase,
+    o = estimate(),
+    [name, job, line] = o.customer;
+  const order = orders[shop.id],
+    soil = grid.heavy ? "Deep clean" : "Standard";
+  marker.hidden = mode.hidden = el("soil").hidden = true;
+  target.visible = glow.visible = false;
+  pick.hidden = hint.hidden = !walking() && !rolling();
+  stick.hidden = !walking() || !navigator.maxTouchPoints;
+  front.innerHTML =
+    "<small>LOOM &nbsp; / &nbsp; DAY " +
+    (1 + Math.floor(book.sequence / 4)) +
+    " &nbsp; · &nbsp; " +
+    shop.credits +
+    " CR</small>" +
+    order.name +
+    " · " +
+    (book.price ? book.price + " cr" : soil) +
+    (p === "quote" || p === "counter"
+      ? " · " + book.reputation + " goodwill"
+      : "");
+  if (rolling()) {
+    focus = true;
+    resize();
+    view();
+    rollSheet(p === "roll" ? 1 : 0, shop.id);
+    hint.textContent = "Watch the fringe · E or tap to begin";
+    return;
+  }
+  if (walking()) return;
+  talk.hidden = false;
+  const card = (title: string, text: string) => {
+    talk.innerHTML =
+      '<img alt="" src="' +
+      previews[shop.id] +
+      '"><small>' +
+      name +
+      " · " +
+      job +
+      "</small>" +
+      title +
+      "<p>" +
+      text +
+      "</p><article></article>";
+  };
+  const action = (
+    title: string,
+    detail: string,
+    fn: () => void,
+    best = false,
+  ) => {
+    const b = document.createElement("button");
+    b.innerHTML = title + (detail ? "<span>" + detail + "</span>" : "");
+    b.classList.toggle("best", best);
+    b.onclick = fn;
+    talk.querySelector("article")!.append(b);
+  };
+  const profit = (n: number) => "+" + (n - o.supplies) + " cr profit";
+  if (p === "quote" || p === "counter") {
+    const counter = p === "counter";
+    card(
+      order.name +
+        " · " +
+        soil +
+        (shop.id === 5 ? " · Both sides" : "") +
+        " · " +
+        o.supplies +
+        " cr supplies",
+      counter
+        ? "“That’s over my budget. Could we settle on " +
+            o.counter +
+            " credits?”"
+        : "“" + line + "”",
+    );
+    if (counter)
+      action(
+        "Hold at " + o.premium + " cr",
+        "Final offer · May walk away",
+        () => negotiate("insist"),
+      );
+    else
+      action(
+        "Premium · " + o.premium + " cr",
+        profit(o.premium) + " · " + o.chance + "% accept",
+        () => negotiate("premium"),
+      );
+    action(
+      counter ? "Accept · " + o.counter + " cr" : "Fair · " + o.fair + " cr",
+      profit(counter ? o.counter : o.fair) +
+        " · Guaranteed · +" +
+        (counter ? 1 : 2) +
+        " goodwill",
+      () => negotiate(counter ? "counter" : "fair"),
+      true,
+    );
+    action(
+      "Community · " + o.community + " cr",
+      profit(o.community) + " · +4 goodwill",
+      () => negotiate("community"),
+    );
+  } else if (p === "lost") {
+    card(
+      "Customer left · No charge",
+      "“I’ll have to try somewhere else. Thanks anyway.”",
+    );
+    action("Welcome next customer", "", nextVisitor);
+  } else if (p === "signed") {
+    card(
+      "Agreed · " + book.price + " cr · " + profit(book.price),
+      book.bonus === 4
+        ? "“That really helps. I’ll tell my neighbours about you!”"
+        : "“Deal. Let me know when it’s ready to collect.”",
+    );
+    action("Take rug to wash bay", "", () => enter("unroll"));
+  } else if (p === "stored") {
+    card(
+      "Inventory · Pickup shelf 01",
+      "Ticket #" +
+        (book.visit + 1) +
+        " · " +
+        order.name +
+        " · Clean, rolled and ready · " +
+        book.price +
+        " cr due",
+    );
+    if (book.shelf.length < 3)
+      action(
+        "Serve next customer",
+        3 - book.shelf.length + " shelf spaces free",
+        nextVisitor,
+      );
+  } else if (p === "paid") {
+    card(
+      "Paid · " +
+        book.price +
+        " cr − " +
+        o.supplies +
+        " cr supplies · " +
+        profit(book.price),
+      "“It looks like new!” · +" +
+        book.bonus +
+        " goodwill · " +
+        book.reputation +
+        " total · " +
+        book.paid +
+        " shop deliveries",
+    );
+    action("Welcome next customer", "", nextVisitor);
+  }
+  if (["paid", "lost", "stored"].includes(p)) {
+    const a = talk.querySelector("article")!;
+    for (let i = book.shelf.length - 1; i >= 0; i--) {
+      const t = book.shelf[i];
+      action(
+        "Call " +
+          clients[t.visit % clients.length][0] +
+          " · " +
+          t.price +
+          " cr",
+        orders[t.id].name + " · Pickup",
+        () => {
+          const ticket = collect(book, i);
+          if (!ticket) return;
+          shop.id = ticket.id;
+          shop.back = shop.frontHeavy = false;
+          loadOrder(ticket.heavy);
+          enter("pickup");
+        },
+      );
+      a.prepend(a.lastElementChild!);
+    }
+  }
+}
+function negotiate(choice: Parameters<typeof bid>[2]) {
+  bid(book, estimate(), choice);
+  enter(book.phase);
+}
+function interact() {
+  if (dialog.open || pick.hidden) return;
+  if (rolling()) {
+    winding = true;
+    return;
+  }
+  if (book.phase === "visit") enter("quote");
+  else if (book.phase === "store") {
+    stock(book, shop.id, shop.back ? shop.frontHeavy : grid.heavy);
+    enter(book.phase);
+  } else if (book.phase === "pickup") {
+    shop.credits += settle(
+      book,
+      shop.id,
+      shop.back ? shop.frontHeavy : grid.heavy,
+    );
+    shop.delivered[shop.id]++;
+    shop.back = shop.frontHeavy = false;
+    loadOrder(orders[shop.id].heavy);
+    enter("paid");
+  }
+}
+function retail(dt: number) {
+  const p = book.phase;
+  pick.style.left = "50%";
+  pick.style.top = "74%";
+  if (rolling()) {
+    if (winding && !dialog.open)
+      amount = Math.min(1, amount + (shop.still ? 1 : dt / 2.4));
+    const t = amount * amount * (3 - 2 * amount);
+    rollSheet(p === "roll" ? 1 - t : t, shop.id);
+    pick.hidden = winding;
+    pick.textContent =
+      p === "roll" ? "E · Roll up clean rug" : "E · Unroll dirty rug";
+    if (winding)
+      hint.textContent =
+        (p === "roll" ? "Rolling up" : "Unrolling") +
+        " · " +
+        Math.round(amount * 100) +
+        "%";
+    if (amount === 1) {
+      if (p === "roll") enter("store");
+      else enter("wash");
+      return;
+    }
+    if (dirty) {
+      refresh(grid, false);
+      rebuildBubbles(grid);
+      dirty = false;
+    }
+    renderer.render(scene, camera);
+  } else {
+    if (walking()) {
+      const x = p === "store" ? 2.95 : 0;
+      player.x = clamp(player.x, -3.5, 3.55);
+      player.z = clamp(player.z, 0.52, 3.55);
+      view();
+      const dx = x - player.x,
+        dz = -0.6 - player.z;
+      const close = Math.hypot(dx, dz) < 2.85;
+      const facing =
+        -dx * Math.sin(yaw) - dz * Math.cos(yaw) > 0.56 * Math.hypot(dx, dz);
+      pick.hidden = !close || !facing;
+      pick.textContent =
+        p === "store"
+          ? "E · Store on shelf 01"
+          : p === "pickup"
+            ? "E · Return rug & collect " + book.price + " cr"
+            : "E · Greet " + estimate().customer[0];
+      hint.textContent = !facing
+        ? "Turn toward " + (p === "store" ? "the pickup shelf" : "the counter")
+        : !close
+          ? "Walk closer to interact"
+          : "WASD to walk · " +
+            (p === "store" ? "Clean rug in hand" : "Serve at the counter");
+    } else {
+      camera.position.set(
+        p === "stored" ? 2.95 : 0,
+        1.5,
+        p === "stored" ? 1.8 : 0.78,
+      );
+      camera.rotation.set(-0.18, 0, 0);
+    }
+    store.tick(book, shop.id, dialog.open ? 0 : dt, shop.still);
+    renderer.render(store.room, camera);
+  }
+  host.active(!dialog.open && !document.hidden);
+}
+el("career").onclick = () => {
+  if (book.phase === "free") {
+    loadOrder(orders[shop.id].heavy);
+    enter("visit");
+  } else if (book.phase === "visit") enter("free");
+};
+
 let refreshShadows = true;
 const clock = new T.Clock();
-change();
-if (done) popup();
+if (!inBay()) enter(book.phase);
+else {
+  change();
+  layout();
+  if (done) popup();
+}
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(0.05, clock.getDelta());
+  const elapsed = clock.getDelta(),
+    dt = Math.min(0.05, elapsed);
   if (document.hidden || (dialog.open && !dirty)) return;
   if (completedUntil && performance.now() >= completedUntil && !dialog.open) {
     completedUntil = 0;
@@ -812,7 +1221,7 @@ renderer.setAnimationLoop(() => {
       m.position.z -= dt * m.userData.speed;
       m.visible = m.position.z > -1.75;
     }
-  if (!focus && !dialog.open) {
+  if ((inBay() || walking()) && !focus && !dialog.open) {
     yaw +=
       (Number(keys.has("ArrowLeft")) - Number(keys.has("ArrowRight"))) *
       dt *
@@ -832,6 +1241,10 @@ renderer.setAnimationLoop(() => {
     );
   }
   view();
+  if (!inBay()) {
+    retail(Math.min(0.24, elapsed));
+    return;
+  }
   if (!held) {
     const p = dock.clone();
     p.y = grid.stage === 7 ? 0.51 : 1.05;

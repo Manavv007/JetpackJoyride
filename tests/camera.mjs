@@ -9,7 +9,9 @@ try {
   p.setDefaultTimeout(18000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(process.env.GAME_URL || "http://localhost:5173/?quality=lite");
+  await p.goto(
+    process.env.GAME_URL || "http://localhost:5173/?quality=lite&practice",
+  );
   const locked = (value) =>
     p.waitForFunction((v) => Boolean(document.pointerLockElement) === v, value);
   const x = () =>

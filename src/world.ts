@@ -63,7 +63,7 @@ export function box(
   parent.add(m);
   return m;
 }
-function label(text: string, bg: string, fg: string) {
+export function label(text: string, bg: string, fg: string) {
   const c = paint(1024, 256);
   c.fillStyle = bg;
   c.fillRect(0, 0, 1024, 256);
@@ -228,7 +228,7 @@ for (let i = 0; i < 6; i++)
   box(0.78, 0.5 + i * 0.06, -4.52, 0.34, 0.021, 0.034, steel);
 box(0.78, 1, -4.74, 0.06, 2, 0.06, steel);
 box(0.78, 1.72, -4.66, 0.34, 0.05, 0.11, amber);
-const fringe = new T.Group();
+export const fringe = new T.Group();
 scene.add(fringe);
 box(0, 0.004, -1.73, 3, 0.01, 0.22, dark);
 for (let i = -29; i <= 29; i++)
@@ -351,7 +351,7 @@ for (const [y, r] of [
     );
   rosette(256, y, r * 0.45);
 }
-const rug = box(0, 0.018, 0, 2, 0.036, 3, texture(c));
+export const rug = box(0, 0.018, 0, 2, 0.036, 3, texture(c));
 wetSurface(rug.material, true);
 
 import { weave } from "./weave";

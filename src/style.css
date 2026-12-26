@@ -500,3 +500,110 @@ button:disabled {
     margin-bottom: 3px;
   }
 }
+#front,
+#talk {
+  position: fixed;
+  background: #11282ef7;
+  border: 1px solid #ffeacc42;
+  box-shadow: 0 8px 30px #0a242933;
+  border-radius: 16px;
+  padding: 15px 20px;
+}
+#front {
+  left: 3%;
+  top: 4%;
+  font-size: 14px;
+}
+#talk {
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(710px, 94%);
+  max-height: 55vh;
+  overflow: auto;
+  font-size: 14px;
+}
+#talk,
+#talk * {
+  touch-action: pan-y;
+}
+#talk img {
+  float: left;
+  width: 48px;
+  height: 68px;
+  object-fit: contain;
+  margin: 0 15px 6px 0;
+}
+#talk p {
+  margin: 6px 0 12px;
+  font-weight: 500;
+}
+#talk small,
+#front small {
+  margin: 0 0 5px;
+  color: #ffca74;
+}
+#talk article {
+  clear: both;
+  display: flex;
+  gap: 7px;
+}
+#talk button {
+  position: static;
+  flex: 1;
+  padding: 12px 10px;
+  background: #204448;
+  text-align: left;
+  border-radius: 10px;
+}
+#talk button:hover,
+#talk button:focus {
+  border-color: #ffc065;
+}
+#talk button span {
+  display: block;
+  font-size: 12px;
+  margin-top: 5px;
+}
+#talk button:only-child,
+#talk .best,
+#career {
+  background: #ffc266;
+  color: #132d32;
+}
+#talk .best span {
+  color: #344034;
+}
+#ledger {
+  line-height: 1.7;
+  margin: 10px 0;
+  color: #ffd28e;
+  font-size: 14px;
+}
+@media (max-height: 550px), (max-width: 600px) {
+  #talk,
+  #front {
+    font-size: 12px;
+    padding: 9px 12px;
+  }
+  #talk button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  #talk img {
+    width: 32px;
+    height: 46px;
+  }
+  #talk button span {
+    font-size: 10px;
+  }
+  #talk p {
+    margin: 3px 0 6px;
+  }
+  #front small {
+    letter-spacing: 1px;
+  }
+  #talk small {
+    letter-spacing: 1px;
+  }
+}

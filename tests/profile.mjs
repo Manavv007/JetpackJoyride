@@ -9,7 +9,9 @@ try {
   p.setDefaultTimeout(90000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(process.env.GAME_URL || "http://localhost:5173/?quality=lite");
+  await p.goto(
+    process.env.GAME_URL || "http://localhost:5173/?quality=lite&practice",
+  );
   for (let j = 0; j < 10; j++) {
     await p.click("#pause");
     await p

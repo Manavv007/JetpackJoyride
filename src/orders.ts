@@ -1,3 +1,4 @@
+import { business } from "./business";
 export const orders = [
   {
     name: "Indigo Runner",
@@ -114,6 +115,7 @@ export function inside(id: number, x: number, y: number) {
 }
 export function studio() {
   return {
+    book: business(),
     id: 0,
     back: false,
     frontHeavy: false,
@@ -145,6 +147,7 @@ export const upgrades = [
 ] as const;
 export const deliveries = (s: Studio) => s.delivered.reduce((a, b) => a + b, 0);
 export function migrate(s: Studio) {
+  s.book ??= { ...business(), phase: "free" };
   if (
     !Array.isArray(s.delivered) ||
     ![6, orders.length].includes(s.delivered.length) ||

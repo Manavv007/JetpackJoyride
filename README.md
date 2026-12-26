@@ -1,6 +1,6 @@
 # Loom · Wash Bay 01
 
-Loom 6.2 release candidate for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
+Loom 7.0 release candidate for [Carpet Restoration Simulator](CARPET_PLAN.md). The art is a procedural blockout. A WebGL2 browser and landscape orientation are recommended.
 
 ### Play locally
 
@@ -11,7 +11,15 @@ Use Node.js 24. Run `npm ci` and `npm run dev` from the repository root. Open th
 - F or the lower right button switches between walking and precision. Only Focus accepts cleaning strokes. Walk puts the blade away. Switching cancels any held stroke. Escape pauses when the mouse is already free. G toggles a grid overlay for debugging.
 - Rub back and forth to loosen embedded dirt. Partial strokes leave ridges that must reach the far drain. A ring marks remaining patches in the last 5%. Even a single speck stays marked until it reaches the drain.
 
-### Studio orders
+### Running the shop
+
+New games open at the counter. Approach the customer and use E or the amber button. Select a quote with the mouse or number keys 1–3. Premium can win immediately, lead to a counteroffer or lose the sale. Fair covers supplies and the usual order fee. Community reduces the margin and builds four goodwill points. Goodwill raises premium acceptance by up to 18 percentage points. A customer’s decision persists through reloads.
+
+Accept a job and press E to unroll the rug. Finish all cleaning stages, including the reverse of Royal Archive. Choose **Pack for pickup**, press E to roll up the rug and use E at the shelf to store it. Call the owner or serve another visitor. Up to three tickets can wait on the shelf. At the counter, E returns the order and adds the profit to your wallet. Only paid deliveries count for equipment. The Orders panel shows earnings, supplies, lost sales and inventory.
+
+Existing saves resume in practice. At the start of a fresh practice order, choose **Orders → Open the storefront**. To return to practice, open Orders before greeting a visitor. For isolated wash tests use a fresh browser profile with `?practice&quality=lite`.
+
+### Practice orders
 
 Open Orders or press Escape to select a rug before the first stroke. A started order stays assigned until delivery. Indigo Runner remains the default. All 26 rugs are available immediately across five pages. Repeat orders change the dirt distribution. Sun Court and Glass Orchard follow the curved perimeter. Push runoff on the tiles beside a curved edge all the way to the drain.
 

@@ -89,3 +89,7 @@ The owner confirmed desktop Chrome startup, content rights and independent compl
 ## 6.2 · Studio expansion
 
 The catalogue adds 20 designs to the original six. The equipment shop adds nine permanent upgrades and raises the original three prices. Existing saves retain delivery counts, credits and gear. New purchases require both deliveries and credits. The portal settings from 6.0.1 still apply.
+
+## 7.0 · Shop career
+
+New saves start at the counter. Eight recurring customers bring the existing 26 designs. A saved offer, a three-slot shelf and a pickup ledger link first-person service to wash progress. Both rolling sequences use a curved textile mesh and gloved hands. The storefront and wash room are separate scenes. Portal QA on the live host and independent playtesting of this version are still pending.

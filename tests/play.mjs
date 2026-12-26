@@ -59,7 +59,8 @@ try {
     const press = async (selector) =>
       touch ? page.tap(selector) : page.click(selector);
     await page.goto(
-      process.env.GAME_URL || server.resolvedUrls.local[0] + "?quality=lite",
+      process.env.GAME_URL ||
+        server.resolvedUrls.local[0] + "?quality=lite&practice",
     );
     await page.waitForFunction(
       () => document.querySelector("#pick").style.left,

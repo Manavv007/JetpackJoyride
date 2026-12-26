@@ -11,7 +11,9 @@ try {
   });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(process.env.GAME_URL || "http://localhost:5173/?quality=lite");
+  await p.goto(
+    process.env.GAME_URL || "http://localhost:5173/?quality=lite&practice",
+  );
   await p.tap("#pause");
   await p.tap("#preferences");
   await p.tap("#quiet");

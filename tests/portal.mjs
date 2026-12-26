@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
 import assert from "node:assert/strict";
 const dir = mkdtempSync(join(tmpdir(), "loom-"));
-execFileSync("unzip", ["-q", "release/Loom-6.2-CrazyGames.zip", "-d", dir]);
+execFileSync("unzip", ["-q", "release/Loom-7.0-CrazyGames.zip", "-d", dir]);
 const server = createServer((req, res) => {
   if (req.url === "/") {
     res.setHeader("Content-Type", "text/html");
@@ -81,6 +81,13 @@ try {
       await f.evaluate(() => window.update({ muteAudio: false }));
       assert.equal(await f.textContent("#audio"), "Sound on");
     }
+    await f.click("#pick");
+    await f.click("#talk .best");
+    await f.click("#talk button");
+    await f.click("#pick");
+    await f.waitForFunction(() =>
+      document.querySelector("#pick")?.textContent.includes("Take"),
+    );
     if (blocked) await f.tap("#pick");
     else await f.click("#pick");
     await f.waitForSelector("#mode");
